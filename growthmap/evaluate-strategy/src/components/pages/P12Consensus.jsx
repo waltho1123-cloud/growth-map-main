@@ -44,7 +44,7 @@ export default function P12Consensus({ ctx }) {
       </div>
 
       {/* 區 1 Sanity Check 七問 */}
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {SANITY_QUESTIONS.map((q, i) => {
           const item = sanity[i] || { impact: '', note: '' };
           return (
@@ -77,7 +77,7 @@ export default function P12Consensus({ ctx }) {
       </div>
 
       {/* 區 2 WHY／WHAT／HOW 共識表 */}
-      <div className="grid gap-3 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
         <Section title="WHY 選定這些策略方案的理由">
           <p className="mb-2 text-xs text-slate-500">各方案理由、方案間綜效、執行順序邏輯、主要風險（≥2 筆）</p>
           <ListEditor disabled={disabled} items={consensus.why} onCommit={(v) => patch({ why: v })} />

@@ -43,7 +43,8 @@ function SyncPill({ user }) {
   const tone = lastError ? PILL_STATES.error : showPending ? PILL_STATES.pending : PILL_STATES.synced;
   return (
     <span title={lastError || '雲端寫入狀態'} data-testid="sync-pill"
-      className={`flex items-center gap-1.5 rounded-full border py-0.5 pl-0.5 pr-2.5 text-xs font-medium transition-colors ${tone.cls}`}>
+      aria-label={`雲端同步狀態：${tone.text}`}
+      className={`flex shrink-0 items-center gap-1.5 rounded-full border py-0.5 pl-0.5 pr-2 text-xs font-medium transition-colors sm:pr-2.5 ${tone.cls}`}>
       {user.photoURL ? (
         <img src={user.photoURL} alt="" referrerPolicy="no-referrer" className="h-6 w-6 rounded-full" />
       ) : (
@@ -51,8 +52,10 @@ function SyncPill({ user }) {
           {(user.displayName || user.email || '?').slice(0, 1).toUpperCase()}
         </span>
       )}
+      {/* 手機（< sm）：只留狀態符號，三種符號同寬、換狀態不位移 */}
+      <span aria-hidden="true" className="w-3 text-center sm:hidden">{tone.dot}</span>
       {/* 三種狀態疊在同一格，最寬者決定寬度：文字切換不改變版面 */}
-      <span className="grid text-center whitespace-nowrap">
+      <span className="hidden text-center whitespace-nowrap sm:grid">
         {Object.values(PILL_STATES).map((st) => (
           <span key={st.text} aria-hidden="true" className="invisible col-start-1 row-start-1">{st.dot} {st.text}</span>
         ))}
@@ -63,7 +66,9 @@ function SyncPill({ user }) {
 }
 
 // 頂欄（PRD 7.2.1 區 A）：專案切換 · 達標水位徽章 · CHK 燈號群 · 假設庫 · 使用者
-export default function TopBar({ ctx, onExit }) {
+// RWD：< lg 只留「漢堡鈕 · 專案名 · 達標 · 同步」，其餘動作在 MobileNav 抽屜（SideNav.jsx）；
+// 每個項目都 shrink-0＋不換行，放不下時只有專案名會截斷——不再出現按鈕被擠成直排字。
+export default function TopBar({ ctx, onExit, onOpenNav }) {
   const project = useProjectStore((s) => s.project);
   const openAssumptions = useUiStore((s) => s.openAssumptions);
   const openAi = useUiStore((s) => s.openAi);
@@ -77,59 +82,69 @@ export default function TopBar({ ctx, onExit }) {
     : 'bg-red-100 text-red-700';
 
   return (
-    <header className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-slate-200 bg-white px-4">
+    <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b border-slate-200 bg-white px-2 sm:gap-3 sm:px-4">
+      <button type="button" onClick={onOpenNav} aria-label="開啟導覽選單"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 lg:hidden">
+        <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+          <path d="M3 5.5h14M3 10h14M3 14.5h14" />
+        </svg>
+      </button>
       <a href="/" title="返回成長藍圖入口"
-        className="flex items-center gap-1 rounded-lg px-1.5 py-1 text-xs text-slate-500 transition hover:bg-slate-100 hover:text-slate-800">
+        className="hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-1 text-xs text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 lg:flex">
         <span>←</span>
         <span>返回藍圖</span>
       </a>
       <button type="button" onClick={onExit} title="回專案清單"
-        className="rounded-lg border border-slate-200 px-2 py-1 text-xs text-slate-600 hover:bg-slate-50">
+        className="hidden shrink-0 whitespace-nowrap rounded-lg border border-slate-200 px-2 py-1 text-xs text-slate-600 hover:bg-slate-50 lg:block">
         ⌂ 專案
       </button>
-      <div className="hidden shrink-0 leading-tight lg:block">
+      <div className="hidden shrink-0 leading-tight xl:block">
         <div className="text-sm font-bold tracking-tight text-slate-900">
           {/* 小字版品牌綠用深階 #00804A（5.0:1，AA 小字合格）；大標題版保留 #00A651（大字 3:1 合格） */}
           <span className="text-[#00804A]">BW</span> 成長藍圖實作平台
         </div>
         <div className="text-[11px] leading-none text-slate-500">評估策略 (Evaluate)</div>
       </div>
-      <div className="hidden h-7 w-px bg-slate-200 lg:block" />
+      <div className="hidden h-7 w-px shrink-0 bg-slate-200 xl:block" />
       <div className="min-w-0">
         <div className="truncate text-sm font-semibold text-slate-900">{project?.name}</div>
-        <div className="text-[11px] leading-none text-slate-500 lg:hidden">第四堂 · 評估策略 Evaluate</div>
+        <div className="truncate text-[11px] leading-none text-slate-500 xl:hidden">第四堂 · 評估策略 Evaluate</div>
       </div>
 
-      <div className="ml-auto flex items-center gap-3">
+      <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
         <button type="button" onClick={() => navigate('rollup')} title="疊加效益 ÷ 加速增長目標"
-          className={`rounded-full px-3 py-1 text-xs font-semibold ${attTone}`}>
+          className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${attTone}`}>
           達標 {att == null ? '—' : `${att}%`}
         </button>
 
         <button type="button" onClick={() => navigate('check')} title="綜合檢查（點擊查看）"
-          className="flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 hover:bg-slate-50">
+          aria-label="綜合檢查燈號（點擊查看）"
+          className="hidden shrink-0 items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 hover:bg-slate-50 sm:flex">
           {checkRun.results.map((r) => <Lamp key={r.code} lamp={r.lamp} />)}
         </button>
 
         {aiEnabled && (
           <button type="button" onClick={() => openAi()}
-            className="rounded-lg border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-medium text-violet-700 hover:bg-violet-100">
+            className="hidden shrink-0 whitespace-nowrap rounded-lg border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-medium text-violet-700 hover:bg-violet-100 lg:block">
             AI 協作
           </button>
         )}
         <button type="button" onClick={() => openAssumptions()}
-          className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
+          className="hidden shrink-0 whitespace-nowrap rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 lg:block">
           假設庫
         </button>
         <button type="button" onClick={() => openComments()}
-          className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
+          className="hidden shrink-0 whitespace-nowrap rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 lg:block">
           評論
         </button>
 
-        <div className="flex items-center gap-2 border-l border-slate-200 pl-3">
+        <div className="flex shrink-0 items-center gap-2 lg:border-l lg:border-slate-200 lg:pl-3">
           <SyncPill user={ctx.user} />
-          <Chip tone={ctx.editable ? 'brand' : 'idle'}>{ROLES[ctx.role]?.label || ctx.role}</Chip>
-          <button type="button" onClick={() => signOut()} className="text-xs text-slate-500 hover:text-slate-700">登出</button>
+          {/* 角色標籤較長（如「負責人（R-LEAD）」），1024–1279px 放不下：xl 以上才顯示，其餘寬度在抽屜／設定頁看 */}
+          <span className="hidden shrink-0 whitespace-nowrap xl:inline-flex">
+            <Chip tone={ctx.editable ? 'brand' : 'idle'}>{ROLES[ctx.role]?.label || ctx.role}</Chip>
+          </span>
+          <button type="button" onClick={() => signOut()} className="hidden shrink-0 whitespace-nowrap text-xs text-slate-500 hover:text-slate-700 lg:block">登出</button>
         </div>
       </div>
     </header>

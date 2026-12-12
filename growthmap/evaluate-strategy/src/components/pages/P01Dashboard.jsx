@@ -81,7 +81,7 @@ export default function P01Dashboard() {
       </Section>
 
       {/* 區 2 五步驟卡片列 */}
-      <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-5">
         {steps.map((s2) => (
           <button key={s2.title} type="button" onClick={() => navigate(s2.path)}
             className="rounded-xl border border-slate-200 bg-white p-3 text-left shadow-sm transition hover:border-indigo-300">
@@ -94,14 +94,14 @@ export default function P01Dashboard() {
         ))}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* 區 3 策略方案概覽 */}
         <Section title={`策略方案（${plays.length} / 1–3）`} className="lg:col-span-2"
           aside={countStatus.level !== 'ok' && countStatus.level !== 'empty' ? <Chip tone={countStatus.level === 'block' ? 'fail' : 'warn'}>{countStatus.level === 'block' ? '超過硬上限' : '建議收斂'}</Chip> : null}>
           {plays.length === 0 ? (
             <EmptyState text="還沒選出優先機會，或尚未編組。先在矩陣上圈出你要押的注。" actionLabel="前往優先排序矩陣" onAction={() => navigate('matrix')} />
           ) : (
-            <div className="grid gap-2 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
               {plays.map((p) => {
                 const confirmed = ['t1', 't2', 't3'].filter((k) => p.templates?.[k]?.confirmed).length;
                 const y3 = p.bizplan?.fin?.pnl?.revenue?.[years - 1] || 0;

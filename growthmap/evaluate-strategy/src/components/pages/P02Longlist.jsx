@@ -154,7 +154,7 @@ export default function P02Longlist({ ctx }) {
                         onCommit={(v) => patchOpp(o, { opportunityName: v })} className="min-w-64" />
                       {f.gr1 && <div className="mt-1"><GuardBadge code="GR-1" reason={f.gr1Reason || checkGr1(o.opportunityName).reason} /></div>}
                     </td>
-                    <td className="max-w-40 py-2 pr-2 text-xs text-slate-500">
+                    <td className="max-xl:min-w-24 max-w-40 py-2 pr-2 text-xs text-slate-500">
                       {(o.sourceToolNames || []).join('、') || (o.origin === 'manual' ? '手動建立' : '—')}
                     </td>
                     <td className="w-24 py-2 pr-2"><NumInput value={o.tam ?? ''} disabled={!ctx.editable} ariaLabel={`機會 ${o.no} TAM`} onCommit={(v) => patchOpp(o, { tam: v || null })} /></td>
@@ -183,7 +183,7 @@ export default function P02Longlist({ ctx }) {
                         {f.templateIncomplete && <Chip tone="idle">模板不全</Chip>}
                         {o.excluded?.flag && <Chip tone="idle">保留池</Chip>}
                         {o.staleUpstream && (
-                          <span className="inline-flex items-center gap-1">
+                          <span className="inline-flex items-center gap-1 max-xl:whitespace-nowrap">
                             <Chip tone="warn" title="第三堂已修正這個機會，與本頁目前的內容不同">上游已修正</Chip>
                             {ctx.editable && (
                               <>
@@ -231,7 +231,7 @@ function PageHeader({ project, onImport, onManual, onRefreshTarget, editable }) 
         </p>
       </div>
       {editable && (
-        <div className="flex gap-2">
+        <div className="flex max-xl:flex-wrap gap-2">
           {onRefreshTarget && <Btn onClick={onRefreshTarget}>重新同步差距值</Btn>}
           <Btn onClick={onManual}>手動新增機會</Btn>
           <Btn kind="primary" onClick={onImport}>{project.source ? '重新同步快照' : '承接第三堂快照'}</Btn>
@@ -309,7 +309,7 @@ function OpportunityDetail({ opp }) {
     </div>
   ) : null);
   return (
-    <div className="grid gap-4 md:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
       <div>
         <h4 className="mb-2 text-sm font-semibold text-indigo-700">模板一 · 工具→洞察</h4>
         {row('企業原型', t1.companyType)}

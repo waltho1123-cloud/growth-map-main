@@ -195,7 +195,7 @@ export default function P14Handoff({ ctx }) {
             依 BCG 五步驟模板結構輸出（PD-10：先求結構與欄位正確）。核定後凍結不可變快照，供第五堂讀取。
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex max-xl:flex-wrap items-center gap-2">
           <Btn onClick={exportPptx} disabled={exporting}>{exporting ? '匯出中…' : '匯出 PPTX'}</Btn>
           <Btn onClick={exportPdf} disabled={exporting}>{exporting ? '匯出中…' : '匯出 PDF'}</Btn>
           <Btn onClick={() => downloadJson(
@@ -251,7 +251,7 @@ export default function P14Handoff({ ctx }) {
         <ReportBlock title="步驟一｜新增長機會長清單（工具 × 機會）">
           <table className="w-full text-xs">
             <thead><tr className="border-b border-slate-300 text-left text-slate-500">
-              <th className="py-1 pr-2">No</th><th className="py-1 pr-2">增長機會</th><th className="py-1 pr-2">來源工具</th><th className="py-1 pr-2">TAM</th><th className="py-1">狀態</th>
+              <th className="py-1 pr-2">No</th><th className="py-1 pr-2">增長機會</th><th className="py-1 pr-2">來源工具</th><th className="whitespace-nowrap py-1 pr-2">TAM</th><th className="whitespace-nowrap py-1">狀態</th>
             </tr></thead>
             <tbody>
               {opportunities.map((o) => (
@@ -259,8 +259,8 @@ export default function P14Handoff({ ctx }) {
                   <td className="py-1 pr-2">{o.no}</td>
                   <td className="py-1 pr-2">{o.opportunityName}</td>
                   <td className="py-1 pr-2">{(o.sourceToolNames || []).join('、')}</td>
-                  <td className="py-1 pr-2">{o.tam ? fmtAmount(o.tam) : '—'}</td>
-                  <td className="py-1">{o.excluded?.flag ? '保留池' : o.shortlist?.included ? '短名單' : '候選'}</td>
+                  <td className="whitespace-nowrap py-1 pr-2">{o.tam ? fmtAmount(o.tam) : '—'}</td>
+                  <td className="whitespace-nowrap py-1">{o.excluded?.flag ? '保留池' : o.shortlist?.included ? '短名單' : '候選'}</td>
                 </tr>
               ))}
             </tbody>
@@ -269,7 +269,8 @@ export default function P14Handoff({ ctx }) {
 
         {/* 步驟二 */}
         <ReportBlock title="步驟二｜四維評估與優先排序">
-          <table className="w-full text-xs">
+          <div className="overflow-x-auto">
+          <table className="w-full max-xl:min-w-[520px] text-xs">
             <thead><tr className="border-b border-slate-300 text-left text-slate-500">
               <th className="py-1 pr-2">機會點</th><th className="py-1 pr-2">①</th><th className="py-1 pr-2">②</th><th className="py-1 pr-2">③</th><th className="py-1 pr-2">④</th>
               <th className="py-1 pr-2">總分</th><th className="py-1 pr-2">吸引力 Y</th><th className="py-1 pr-2">難易度 X</th><th className="py-1">短名單</th>
@@ -289,6 +290,7 @@ export default function P14Handoff({ ctx }) {
               ))}
             </tbody>
           </table>
+          </div>
         </ReportBlock>
 
         {/* 步驟三 */}
@@ -311,7 +313,7 @@ export default function P14Handoff({ ctx }) {
             return (
               <div key={p.id} className="mb-3 border-b border-slate-100 pb-3 text-xs">
                 <div className="mb-1 text-sm font-bold text-slate-800">{p.name} <span className="font-normal text-slate-500">EBIT {t3.ebitBand || '—'}｜CAGR {t3.cagrBand || '—'}</span></div>
-                <div className="grid gap-2 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                   <div>
                     <div><b>理念：</b>{t2.concept || '—'}</div>
                     <div><b>方法：</b>{t2.method || '—'}</div>
@@ -345,14 +347,15 @@ export default function P14Handoff({ ctx }) {
             {waterfallSegments(rollup).map((s) => `${s.label} ${fmtAmount(s.value)}`).join(' → ')}
             ｜目標 {fmtAmount(rollup.aspiration)}（達成率 {rollup.attainmentPct ?? '—'}%）
           </div>
-          <table className="w-full text-[11px]">
+          <div className="overflow-x-auto">
+          <table className="w-full max-xl:min-w-[560px] text-[11px]">
             <thead><tr className="border-b border-slate-300 text-left text-slate-500">
               <th className="py-1 pr-2">項目</th>{yls.map((y) => <th key={y} className="py-1 pr-2 text-right">{y}</th>)}
             </tr></thead>
             <tbody>
               {totalsTable.rows.map((r) => (
                 <tr key={r.playId} className="border-b border-slate-100">
-                  <td className="py-1 pr-2">{r.playName}（收/成/利/資）</td>
+                  <td className="max-xl:whitespace-nowrap py-1 pr-2">{r.playName}（收/成/利/資）</td>
                   {Array.from({ length: years }, (_, i) => (
                     <td key={i} className="py-1 pr-2 text-right tabular-nums">
                       {fmtAmount(r.revenue[i])}/{fmtAmount(r.cost[i])}/{fmtAmount(r.profit[i])}/{fmtAmount(r.capex[i])}
@@ -361,13 +364,13 @@ export default function P14Handoff({ ctx }) {
                 </tr>
               ))}
               <tr className="border-b border-slate-100">
-                <td className="py-1 pr-2">綜效（收入/成本）</td>
+                <td className="max-xl:whitespace-nowrap py-1 pr-2">綜效（收入/成本）</td>
                 {Array.from({ length: years }, (_, i) => (
                   <td key={i} className="py-1 pr-2 text-right tabular-nums">{fmtAmount(totalsTable.synergyRevenue[i])}/{fmtAmount(totalsTable.synergyCost[i])}</td>
                 ))}
               </tr>
               <tr className="font-semibold">
-                <td className="py-1 pr-2">總計（收/成/利/資）</td>
+                <td className="max-xl:whitespace-nowrap py-1 pr-2">總計（收/成/利/資）</td>
                 {Array.from({ length: years }, (_, i) => (
                   <td key={i} className="py-1 pr-2 text-right tabular-nums">
                     {fmtAmount(totalsTable.totals.revenue[i])}/{fmtAmount(totalsTable.totals.cost[i])}/{fmtAmount(totalsTable.totals.profit[i])}/{fmtAmount(totalsTable.totals.capex[i])}
@@ -376,11 +379,12 @@ export default function P14Handoff({ ctx }) {
               </tr>
             </tbody>
           </table>
+          </div>
         </ReportBlock>
 
         {/* 附錄 */}
         <ReportBlock title="附錄｜Sanity Check・WHY/WHAT/HOW・假設清單">
-          <div className="grid gap-2 text-xs md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 text-xs md:grid-cols-2">
             <div>
               {SANITY_QUESTIONS.map((q, i) => {
                 const a = project.consensus?.sanity?.[i];

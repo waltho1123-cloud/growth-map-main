@@ -131,7 +131,7 @@ export default function P10Rollup({ ctx }) {
 
       {/* 區 4 行動卡（未達標的三條回頭路徑，鐵則 7：不硬湊數字） */}
       {att != null && att < 100 && (
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {FALLBACK_PATHS.map((f) => (
             <button key={f.key} type="button" disabled={!ctx.editable}
               onClick={() => { setFallbackModal(f.key); setFallbackNote(''); }}

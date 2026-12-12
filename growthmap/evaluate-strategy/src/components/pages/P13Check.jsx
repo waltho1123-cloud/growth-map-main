@@ -44,7 +44,7 @@ export default function P13Check({ ctx }) {
         </Btn>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {checkRun.results.map((r) => (
           <Section key={r.code}
             title={`${r.code} ${r.title}`}

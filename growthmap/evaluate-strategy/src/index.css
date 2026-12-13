@@ -45,3 +45,22 @@ html {
     font-size: 16px !important;
   }
 }
+
+/*
+ * PDF 匯出（@growthmap/pdf 擷取期間會在目標元素加上 .pdf-exporting）：
+ * 窄螢幕為了閱讀而加的「表格橫向捲動」（overflow-x-auto＋表格最小寬度）在擷取時要還原——
+ * 捲動容器會把超出的部分裁掉，不還原的話手機匯出的 PDF 會少掉表格右側欄位。
+ * 儲存格的「不換行」也一併還原，否則表格縮不回容器寬度、會把整張擷取畫布撐寬。
+ * 還原後表格回到「縮在容器寬度內」（與加捲動容器之前的 PDF 輸出相同）。
+ * 這段刻意不放進 @layer：未分層的規則優先於 Tailwind 的 utilities 層。
+ */
+.pdf-exporting .overflow-x-auto {
+  overflow: visible;
+}
+.pdf-exporting table {
+  min-width: 0 !important;
+}
+.pdf-exporting th,
+.pdf-exporting td {
+  white-space: normal !important;
+}

@@ -58,7 +58,7 @@ export default function P11Sequencing({ ctx }) {
         <Chip tone={checks.allPass ? 'ok' : 'fail'}>{checks.allPass ? '三項硬檢查全綠' : '尚不可交付'}</Chip>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-4">
         {/* 上段 時序（每方案起訖年與相依） */}
         <Section title="執行時序與相依" className="xl:col-span-3">
           <div className="overflow-x-auto">
@@ -179,7 +179,7 @@ export default function P11Sequencing({ ctx }) {
         </div>
         <p className="mt-2 text-xs text-slate-500">
           綜效受益對象備註：<input
-            className="ml-1 w-72 rounded border border-slate-200 px-2 py-0.5 text-xs"
+            className="ml-1 w-72 max-w-[calc(100%-0.25rem)] rounded border border-slate-200 px-2 py-0.5 text-xs"
             disabled={disabled}
             defaultValue={synergies?.beneficiary || ''}
             onBlur={(e) => updateProject(project.id, { 'synergies.beneficiary': e.target.value })}

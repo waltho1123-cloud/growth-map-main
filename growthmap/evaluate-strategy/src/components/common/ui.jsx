@@ -13,9 +13,9 @@ export const TONE = {
   brand: { dot: 'bg-indigo-500', text: 'text-indigo-700', chip: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
 };
 
-export function Chip({ tone = 'idle', children, title }) {
+export function Chip({ tone = 'idle', children, title, className = '' }) {
   return (
-    <span title={title} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium ${TONE[tone].chip}`}>
+    <span title={title} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium max-xl:whitespace-nowrap ${TONE[tone].chip} ${className}`}>
       {children}
     </span>
   );
@@ -45,8 +45,8 @@ export function Section({ title, aside, children, className = '' }) {
   return (
     <section className={`rounded-xl border border-slate-200 bg-white p-4 shadow-sm ${className}`}>
       {(title || aside) && (
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+        <div className="mb-3 flex max-xl:flex-wrap items-center justify-between gap-2">
+          <h3 className="max-xl:min-w-0 break-words text-sm font-semibold text-slate-800">{title}</h3>
           {aside}
         </div>
       )}
@@ -78,7 +78,7 @@ export function Btn({ children, onClick, kind = 'default', disabled, title, clas
   };
   return (
     <button type={type} title={title} disabled={disabled} onClick={onClick}
-      className={`rounded-lg px-3 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed ${styles[kind]} ${className}`}>
+      className={`max-xl:whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed ${styles[kind]} ${className}`}>
       {children}
     </button>
   );

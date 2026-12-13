@@ -113,7 +113,7 @@ export default function P08Templates({ ctx, playId }) {
         title={`確認狀態 ${confirmedCount}/3`}
       >
         {tab === 't1' && (
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs text-slate-500">起點評估（企業原型，自第二堂帶入可覆寫）</label>
               <TextInput value={tpl.content?.companyType || ''} disabled={disabled} ariaLabel="企業原型" onCommit={(v) => patchContent({ companyType: v })} />
@@ -163,7 +163,7 @@ export default function P08Templates({ ctx, playId }) {
         )}
 
         {tab === 't2' && (
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs text-slate-500">增長理念敘述</label>
               <TextArea rows={4} value={tpl.content?.concept || ''} disabled={disabled} ariaLabel="增長理念敘述" onCommit={(v) => patchContent({ concept: v })} />
@@ -182,7 +182,7 @@ export default function P08Templates({ ctx, playId }) {
         )}
 
         {tab === 't3' && (
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <div className="flex gap-3 md:col-span-2">
               <div className="flex-1">
                 <label className="mb-1 block text-xs text-slate-500">EBIT 利潤率區間</label>

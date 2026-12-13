@@ -55,8 +55,8 @@ export default function ProjectPicker({ user, onSelect }) {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
-      <div className="mb-8 flex items-start justify-between">
-        <div>
+      <div className="mb-8 flex items-start justify-between gap-3">
+        <div className="min-w-0">
           <a href="/" className="mb-2 inline-flex items-center gap-1.5 rounded-md px-2 py-1 -ml-2 text-sm text-slate-500 transition hover:bg-slate-100 hover:text-slate-800">
             <span>←</span>
             <span>返回藍圖</span>
@@ -74,7 +74,7 @@ export default function ProjectPicker({ user, onSelect }) {
       {!user.emailVerified && (
         <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           <p>你的 email 尚未驗證——受邀專案清單與 AI 功能需先完成驗證。</p>
-          <div className="mt-2 flex gap-2">
+          <div className="mt-2 flex flex-wrap gap-2">
             <Btn onClick={verification.send} disabled={verification.busy}>寄送驗證信</Btn>
             <Btn onClick={verification.recheck} disabled={verification.busy}>我已驗證</Btn>
           </div>
@@ -89,8 +89,8 @@ export default function ProjectPicker({ user, onSelect }) {
           <h2 className="mb-2 text-sm font-semibold text-slate-700">邀請我加入</h2>
           <div className="space-y-2">
             {invites.map((p) => (
-              <div key={p.id} className="flex items-center justify-between rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3">
-                <div>
+              <div key={p.id} className="flex items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3">
+                <div className="min-w-0 break-words">
                   <div className="text-sm font-medium text-slate-900">{p.name}</div>
                   <div className="text-xs text-slate-600">
                     角色：{ROLES[p.inviteRoles?.[(user.email || '').toLowerCase()]]?.label || '成員'}
@@ -103,7 +103,7 @@ export default function ProjectPicker({ user, onSelect }) {
         </div>
       )}
 
-      <div className="mb-2 flex items-center justify-between">
+      <div className="mb-2 flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-slate-700">我的專案</h2>
         <Btn kind="primary" onClick={() => setCreating(true)}>＋ 建立評估專案</Btn>
       </div>
@@ -120,15 +120,15 @@ export default function ProjectPicker({ user, onSelect }) {
             const role = p.members?.[user.uid]?.role;
             return (
               <button key={p.id} type="button" onClick={() => onSelect(p.id)}
-                className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-left shadow-sm transition hover:border-indigo-300 hover:shadow">
-                <div>
+                className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left shadow-sm transition hover:border-indigo-300 hover:shadow">
+                <div className="min-w-0 break-words">
                   <div className="text-sm font-semibold text-slate-900">{p.name}</div>
                   <div className="mt-0.5 text-xs text-slate-500">
                     建立於 {fmtTime(p.createdAt)} · 成員 {p.memberUids?.length || 0} 人
                     {p.source ? ` · 已承接 v${p.source.version}` : ' · 尚未承接長清單'}
                   </div>
                 </div>
-                <Chip tone={role === 'coach' ? 'idle' : 'brand'}>{ROLES[role]?.label || role}</Chip>
+                <Chip className="shrink-0 whitespace-nowrap" tone={role === 'coach' ? 'idle' : 'brand'}>{ROLES[role]?.label || role}</Chip>
               </button>
             );
           })}

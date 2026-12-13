@@ -161,7 +161,7 @@ export default function P09Bizplan({ ctx, playId }) {
             </FinTable>
           </Section>
 
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <Section title="資產負債表（結構化輸入＋自動總計）">
               <FinTable years={yls}>
                 {finRow({ label: '現金', key: { group: 'bs', field: 'cash' } })}
@@ -231,7 +231,7 @@ export default function P09Bizplan({ ctx, playId }) {
         <Section title="主要風險與潛在緩解方式">
           <div className="space-y-2">
             {risks.map((r, i) => (
-              <div key={i} className="grid gap-2 rounded-lg border border-slate-200 p-3 md:grid-cols-12">
+              <div key={i} className="grid grid-cols-1 gap-2 rounded-lg border border-slate-200 p-3 md:grid-cols-12">
                 <div className="md:col-span-4">
                   <label className="mb-1 block text-[11px] text-slate-500">風險</label>
                   <TextInput disabled={disabled} value={r.risk} ariaLabel={`風險 ${i + 1} 描述`} onCommit={(v) => patchBizplan('risks', risks.map((x, j) => j === i ? { ...x, risk: v } : x))} />
@@ -262,7 +262,7 @@ export default function P09Bizplan({ ctx, playId }) {
       )}
 
       {tab === 'ksf' && (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Section title="資源需求">
             <label className="mb-1 block text-xs text-slate-500">全職人力（FTE）</label>
             <TextInput disabled={disabled} value={play.bizplan?.resources?.fte} ariaLabel="全職人力 FTE" onCommit={(v) => patchBizplan('resources.fte', v)} />

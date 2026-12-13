@@ -214,7 +214,7 @@ export default function P06Workshop({ ctx, n }) {
         </div>
       } />
 
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         {/* 左：議程列表 */}
         <Section title="議程">
           <div className="space-y-1.5">

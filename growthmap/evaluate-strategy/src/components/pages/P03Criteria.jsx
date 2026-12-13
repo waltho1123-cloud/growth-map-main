@@ -52,7 +52,7 @@ export default function P03Criteria({ ctx }) {
           <h2 className="text-lg font-bold text-slate-900">評估標準設定</h2>
           <p className="text-xs text-slate-600">四維定義沿用 BCG 原文（不可刪除），可加註本公司語言；預設不加權（PD-01）。</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {approved
             ? <Chip tone="ok">已核定 · {fmtTime(criteria.approvedAt)}</Chip>
             : <Chip tone="warn">未核定</Chip>}
@@ -62,7 +62,7 @@ export default function P03Criteria({ ctx }) {
       </div>
 
       {/* 區 1 四維定義卡 */}
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {DIMENSIONS.map((d) => (
           <Section key={d.key} title={`${'①②③④'[d.no - 1]} ${d.name}（${d.en}）`}
             aside={<Chip tone="brand">{d.axis === 'y' ? '縱軸' : '橫軸'}</Chip>}>
@@ -96,7 +96,7 @@ export default function P03Criteria({ ctx }) {
 
       {/* 區 3 評分設定 */}
       <Section title="評分設定">
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div>
             <div className="mb-1 text-xs text-slate-500">評分者</div>
             <p className="text-sm leading-relaxed text-slate-700">

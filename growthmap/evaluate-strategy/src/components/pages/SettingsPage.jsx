@@ -62,7 +62,7 @@ export default function SettingsPage({ ctx }) {
       <h2 className="text-lg font-bold text-slate-900">設定與成員</h2>
       {msg && <div className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm text-indigo-800">{msg}</div>}
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Section title="專案">
           <label className="mb-1 block text-xs text-slate-500">專案名稱</label>
           <TextInput value={project.name} disabled={disabled} ariaLabel="專案名稱" onCommit={(v) => updateProject(project.id, { name: v })} />

@@ -95,7 +95,7 @@ export default function P17Board({ ctx }) {
       </div>
 
       {/* 區 1 進度看板：步驟 × 狀態 × 成熟度 */}
-      <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-5">
         {STEPS.map((s) => (
           <div key={s.key} className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
             <button type="button" onClick={() => navigate(s.path)} className="mb-1 flex w-full items-center justify-between text-left">
@@ -119,7 +119,7 @@ export default function P17Board({ ctx }) {
         ))}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* 區 2 待辦與複議清單 */}
         <Section title={`待辦與複議（${todos.length}）`}>
           {todos.length === 0 ? (
@@ -129,7 +129,7 @@ export default function P17Board({ ctx }) {
               {todos.map((t, i) => (
                 <div key={i} className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5">
                   <span className="flex min-w-0 items-center gap-2">
-                    <Chip tone={t.kind === '複議' ? 'fail' : t.kind === '評論' ? 'idle' : 'warn'}>{t.kind}</Chip>
+                    <Chip className="shrink-0 whitespace-nowrap" tone={t.kind === '複議' ? 'fail' : t.kind === '評論' ? 'idle' : 'warn'}>{t.kind}</Chip>
                     <span className="truncate text-sm text-slate-700">{t.text}</span>
                   </span>
                   <span className="flex shrink-0 items-center gap-2">

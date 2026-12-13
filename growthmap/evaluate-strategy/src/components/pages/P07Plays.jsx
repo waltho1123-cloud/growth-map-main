@@ -62,7 +62,7 @@ export default function P07Plays({ ctx }) {
             統一稱「策略方案（Strategic Play）」。
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Chip tone={countStatus.level === 'ok' ? 'ok' : countStatus.level === 'block' ? 'fail' : countStatus.level === 'warn' ? 'warn' : 'idle'}>
             方案數 {plays.length} / 1–3（上限 {settings.playMax || 5}）
           </Chip>
@@ -81,7 +81,7 @@ export default function P07Plays({ ctx }) {
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* 左欄 機會池 */}
         <Section title={`機會池（短名單 ${pool.length}）`}>
           <div className="space-y-2">
@@ -201,7 +201,7 @@ function PlayCard({ play, ctx, project, opportunities, onRemoveSource, onDissolv
         </div>
       }
     >
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <div className="space-y-2">
           <div>
             <label className="mb-1 block text-xs text-slate-500">方案名稱（建議市場／賽道層級的名詞）</label>

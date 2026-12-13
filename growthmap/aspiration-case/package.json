@@ -7,11 +7,13 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test src/lib/deck/*.test.js"
   },
   "dependencies": {
     "@growthmap/cloud": "*",
     "@growthmap/contracts": "*",
+    "@growthmap/deck": "*",
     "@growthmap/firebase": "*",
     "@growthmap/pdf": "*",
     "@growthmap/ui": "*",

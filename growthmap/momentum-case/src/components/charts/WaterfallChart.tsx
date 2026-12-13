@@ -10,6 +10,7 @@ import {
 } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import { DriverData } from '@/types';
+import { buildNames } from '@/lib/waterfall';
 
 echarts.use([BarChart, GridComponent, TooltipComponent, LegendComponent, MarkLineComponent, CanvasRenderer]);
 
@@ -17,38 +18,6 @@ interface WaterfallChartProps {
   drivers: DriverData[];
   mode: 'historical' | 'future';
   title?: string;
-}
-
-// 名稱預設只取路徑最後一段；同名（例如好幾個「銷量」）才往上帶一層、再不行就再往上，
-// 路徑完全相同時最後補 (2)(3) 序號。名稱不重複時結果與原本完全相同。
-function buildNames(drivers: DriverData[]): string[] {
-  const segs = drivers.map((d) => d.name.split(' → '));
-  const labelAt = (i: number, k: number) => {
-    const parts = segs[i];
-    const take = parts.slice(Math.max(0, parts.length - k));
-    return (take.join(' ') || drivers[i].name);
-  };
-  const depth = drivers.map(() => 1);
-  let names = drivers.map((_, i) => labelAt(i, 1));
-  for (let round = 0; round < 12; round += 1) {
-    const count = new Map<string, number>();
-    names.forEach((n) => count.set(n, (count.get(n) ?? 0) + 1));
-    let changed = false;
-    names.forEach((n, i) => {
-      if ((count.get(n) ?? 0) > 1 && depth[i] < segs[i].length) {
-        depth[i] += 1;
-        changed = true;
-      }
-    });
-    if (!changed) break;
-    names = drivers.map((_, i) => labelAt(i, depth[i]));
-  }
-  const seen = new Map<string, number>();
-  return names.map((n) => {
-    const c = (seen.get(n) ?? 0) + 1;
-    seen.set(n, c);
-    return c > 1 ? `${n} (${c})` : n;
-  });
 }
 
 // 每根長條佔的寬度低於此值（px）就改成橫向長條圖，名稱才能完整顯示、不互相重疊

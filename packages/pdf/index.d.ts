@@ -13,6 +13,22 @@ export declare function captureElementToPdf(
   options: CaptureElementToPdfOptions
 ): Promise<void>;
 
+export interface CaptureElementsToPdfOptions extends CaptureElementToPdfOptions {
+  /** 每完成一個元素呼叫一次 */
+  onProgress?: (done: number, total: number) => void;
+  /** 回傳 true 就中止、不存檔（例如頁面已離開） */
+  isCancelled?: () => boolean;
+}
+
+/**
+ * 多個區塊接成一份 A4 PDF：每個元素各自從新的一頁開始，頁面方向逐元素決定。
+ * 每個元素的截圖與切頁規則與 captureElementToPdf 相同。回傳實際輸出的頁數。
+ */
+export declare function captureElementsToPdf(
+  elements: Iterable<HTMLElement> | ArrayLike<HTMLElement>,
+  options: CaptureElementsToPdfOptions
+): Promise<{ pages: number; cancelled: boolean }>;
+
 export interface CaptureSlidesToPdfOptions {
   fileName: string;
   /** 投影片的 CSS 寬度（px）；預設 1280 */

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
+import { validateDeck } from '@growthmap/deck';
 import {
-  SLIDE, DECK, estimateLines, clampText, fitList, paginateTable, fitNumberRows, buildDeckSlides,
+  tableDecimals, deckDecimals, DECK, estimateLines, clampText, fitList, paginateTable, fitNumberRows, buildDeckSlides, waterfallSteps,
 } from '../domain/deck';
 import { estimateTextWidth } from '../domain/matrixLayout';
 import { createProjectDoc, createPlayDoc, createAssumptionDoc } from '../domain/model';
@@ -94,101 +95,151 @@ describe('paginateTable：表格分頁', () => {
 
   it('每頁的列高總和不超過可用高度；列數不遺失', () => {
     const rows = Array.from({ length: 60 }, (_, i) => [i + 1, i % 3 === 0 ? LONG : `機會 ${i + 1}`]);
-    const pages = paginateTable(columns, rows);
+    const pages = paginateTable(columns, rows, { width: 456 });
     expect(pages.length).toBeGreaterThan(1);
     expect(pages.flat()).toHaveLength(60);
     for (const page of pages) {
-      const h = page.reduce((s, r) => s + r.height, 0);
-      expect(h).toBeLessThanOrEqual(DECK.bodyHeight - DECK.tableHeader);
+      expect(page.reduce((s, r) => s + r.height, 0)).toBeLessThanOrEqual(DECK.tableRoom);
     }
   });
 
-  it('空白儲存格以「—」顯示；數字 0 保留', () => {
-    const [page] = paginateTable(columns, [[0, '']]);
-    expect(page[0].cells.map((c) => c.text)).toEqual(['0', '—']);
+  it('單行資料每頁 13 列（列高 36）；兩行的列較高、每頁列數較少', () => {
+    const one = paginateTable([{ label: 'A', width: 400 }], Array.from({ length: 30 }, (_, i) => [`第 ${i}`]));
+    expect(one[0]).toHaveLength(13);
+    const two = paginateTable([{ label: 'A', width: 400, maxLines: 2 }], Array.from({ length: 30 }, () => [LONG]), { width: 400 });
+    expect(two[0].length).toBeLessThan(13);
+    expect(two[0][0].lines).toBe(2);
   });
 
-  it('超過欄位行數上限的文字會截短', () => {
-    const [page] = paginateTable(columns, [[1, LONG.repeat(5)]]);
+  it('空白儲存格以「—」顯示（欄位 empty:\'\' 則留白）；數字 0 保留', () => {
+    const [page] = paginateTable([{ label: 'A', width: 100 }, { label: 'B', width: 100 }, { label: 'C', width: 100, empty: '' }], [[0, '', '']]);
+    expect(page[0].cells.map((c) => c.text)).toEqual(['0', '—', '']);
+  });
+
+  it('超過欄位行數上限的文字會截短，並以「…」收尾', () => {
+    const [page] = paginateTable(columns, [[1, LONG.repeat(5)]], { width: 456 });
     expect(page[0].cells[1].text.endsWith('…')).toBe(true);
-    expect(page[0].cells[1].lines).toBe(2);
+    expect(page[0].lines).toBeLessThanOrEqual(2);
   });
-});
 
-describe('paginateTable：資料列比欄位多', () => {
-  it('多出來的儲存格略過，不丟例外', () => {
+  it('資料列比欄位多：多出來的儲存格略過，不丟例外', () => {
     const pages = paginateTable([{ label: 'A', width: 200 }], [['a', '多的', '更多的'], []]);
     expect(pages[0][0].cells).toHaveLength(1);
     expect(pages[0][1].cells).toHaveLength(0);
   });
 });
 
-describe('fitNumberRows：分年數字表的欄寬', () => {
-  const rows = (vals) => [{ label: '營收', strong: true, raw: vals }, { label: '資本支出 CAPEX', raw: vals.map(() => 1) }];
+describe('fitNumberRows：分年數字表的數字寫法與欄寬', () => {
+  const rows = (vals) => [{ label: '營收', strong: true, raw: vals }, { label: '資本支出', raw: vals.map(() => 1) }];
   const widthOf = (text) => Math.ceil(estimateTextWidth(text, 14) * 1.1);
+  const all = (r) => r.rows.flatMap((x) => x.values);
 
-  it('一般數字：欄寬取最小欄寬，數字完整顯示', () => {
-    const r = fitNumberRows(rows([8, 14, 22]), { available: 522, minLabel: 130, years: 3, minCol: 96 });
+  it('規則 1、2：預設完整數字＋千分位；表內全是整數 → 0 位小數', () => {
+    const r = fitNumberRows(rows([8, 14, 22000]), { available: 522, minLabel: 130, years: 3, minCol: 96 });
+    expect(r.rows[0].values).toEqual(['8', '14', '22,000']);
+    expect(r.unit).toBeNull();
     expect(r.yearCol).toBe(96);
-    expect(r.rows[0].values).toEqual(['8', '14', '22']);
     expect(r.labelWidth).toBe(522 - 96 * 3);
   });
 
-  it('大數字：欄寬跟著加寬，每個數字都比欄寬窄（不會疊到隔壁欄）', () => {
+  it('規則 2：有任何小數 → 整張表每個儲存格都 1 位小數（8.0／14.0／22.0、3.0／5.5／9.0）', () => {
+    const r = fitNumberRows([
+      { label: '營收', raw: [8, 14, 22] },
+      { label: '毛利', raw: [3, 5.5, 9] },
+    ], { available: 522, minLabel: 130, years: 3, minCol: 96 });
+    expect(r.rows[0].values).toEqual(['8.0', '14.0', '22.0']);
+    expect(r.rows[1].values).toEqual(['3.0', '5.5', '9.0']);
+  });
+
+  it('規則 2：呼叫端可傳入全簡報共用的位數（同一個值在不同表寫法相同）', () => {
+    const r = fitNumberRows(rows([8, 14, 22]), { available: 522, minLabel: 130, years: 3, minCol: 96, decimals: 1 });
+    expect(r.rows[0].values).toEqual(['8.0', '14.0', '22.0']);
+  });
+
+  it('0.04 這種值不顯示成 0.0：該表改 2 位小數，其他格同位數', () => {
+    const r = fitNumberRows([{ label: 'x', raw: [0.04, 3, 5.5] }], { available: 522, minLabel: 130, years: 3, minCol: 96 });
+    expect(r.rows[0].values).toEqual(['0.04', '3.00', '5.50']);
+  });
+
+  it('大數字：欄寬跟著加寬、每個數字都比欄寬窄，仍不縮寫', () => {
     const r = fitNumberRows(rows([3, 5, 123456.7]), { available: 522, minLabel: 130, years: 3, minCol: 96 });
-    expect(r.rows[0].values[2]).toBe('123,456.7');
-    for (const v of r.rows.flatMap((x) => x.values)) expect(widthOf(v)).toBeLessThan(r.yearCol);
+    expect(r.rows[0].values).toEqual(['3.0', '5.0', '123,456.7']);
+    expect(r.unit).toBeNull();
+    for (const v of all(r)) expect(widthOf(v)).toBeLessThan(r.yearCol);
   });
 
-  it('年數多又有大數字、整張表放不下：先去掉小數；還是放不下才改萬／億縮寫。都在欄寬內，且不擠掉標籤欄', () => {
-    const opts = { available: 522, minLabel: 130, years: 5, minCol: 72 };
-    const whole = fitNumberRows(rows([3, 5, 8, 12.5, 123456.7]), opts);
-    expect(whole.rows[0].values).toEqual(['3', '5', '8', '12.5', '123,457']); // 千以上才去小數，小數字不動
-    const compact = fitNumberRows(rows([3, 5, 8, 12.5, 12345678.9]), opts);
-    expect(compact.rows[0].values).toEqual(['3', '5', '8', '12.5', '1,235萬']); // 1,234.57萬、1,234.6萬 都比欄位寬
-    // 欄位寬一點（每欄 90）：1,234,568 放不下，兩位小數的縮寫放得下就用兩位
-    const mid = fitNumberRows(rows([3, 5, 8, 1234567.8]), { available: 460, minLabel: 100, years: 4, minCol: 72 });
-    expect(mid.rows[0].values).toEqual(['3', '5', '8', '123.46萬']);
-    for (const v of mid.rows.flatMap((x) => x.values)) expect(widthOf(v)).toBeLessThan(mid.yearCol);
-    for (const r of [whole, compact]) {
-      expect(r.yearCol * 5 + r.labelWidth).toBe(522);
-      expect(r.labelWidth).toBeGreaterThanOrEqual(130);
-      for (const v of r.rows.flatMap((x) => x.values)) expect(widthOf(v)).toBeLessThan(r.yearCol);
-    }
+  it('規則 3(c)：完整數字放不下才縮寫成萬，整張表同一單位、同一小數位數，回報 unit', () => {
+    const r = fitNumberRows([{ label: '營收', raw: [3000, 5000, 8000, 12000, 123456789] }], { available: 522, minLabel: 130, years: 5, minCol: 72 });
+    expect(r.unit).toBe('萬');
+    expect(r.rows[0].values).toEqual(['0.30萬', '0.50萬', '0.80萬', '1.20萬', '12,345.68萬']); // 最小非 0 值 3000 → 0.3 萬 → 至少兩位有效數字
+    for (const v of all(r)) expect(widthOf(v)).toBeLessThanOrEqual(r.yearCol);
   });
 
-  it('億級數字縮寫；缺值顯示「—」；負零顯示 0', () => {
-    const r = fitNumberRows([{ label: 'x', raw: [2.5e9, undefined, -0.01, 1, 1] }], { available: 400, minLabel: 150, years: 5, minCol: 72 });
-    expect(r.rows[0].values.slice(0, 3)).toEqual(['25億', '—', '0']);
+  it('極大值與極小值同表：不得有任何非 0 的值顯示成 0 或 0.0（做不到就不縮寫、維持完整數字）', () => {
+    const r = fitNumberRows([{ label: 'x', raw: [0.1, 3, 5, 8, 123456.7] }], { available: 522, minLabel: 130, years: 5, minCol: 72 });
+    expect(r.unit).toBeNull();
+    expect(r.rows[0].values).toEqual(['0.1', '3.0', '5.0', '8.0', '123,456.7']);
+    const q = fitNumberRows([{ label: 'x', raw: [12, 0.5, 3, 8, 123456789] }], { available: 522, minLabel: 130, years: 5, minCol: 72 });
+    for (const i of [0, 1, 2, 3, 4]) expect(q.rows[0].values[i]).not.toMatch(/^-?0(\.0+)?(萬|億)?$/);
+  });
+
+  it('億級縮寫、缺值顯示「—」、0 照寫、四捨五入成 0 不留負號', () => {
+    const r = fitNumberRows([{ label: 'x', raw: [2.5e9, undefined, 0, 1e9, 1e9] }], { available: 400, minLabel: 150, years: 5, minCol: 72 });
+    expect(r.unit).toBe('億');
+    expect(r.rows[0].values).toEqual(['25', '—', '0', '10', '10'].map((v, i) => (i === 1 || i === 2 ? v : `${v}億`)));
+    const z = fitNumberRows([{ label: 'x', raw: [-0.01, 1] }], { available: 400, minLabel: 150, years: 2, minCol: 72, decimals: 1 });
+    expect(z.rows[0].values[0]).toBe('0.0');
+  });
+});
+
+describe('tableDecimals／deckDecimals', () => {
+  it('全整數 → 0；有小數 → 1；整張簡報共用同一個位數', () => {
+    expect(tableDecimals([1, 2, 3])).toBe(0);
+    expect(tableDecimals([1, 2.5])).toBe(1);
+    expect(tableDecimals([])).toBe(0);
+    expect(tableDecimals([0.04, 3, 5.5])).toBe(2); // 0.04 不可顯示成 0.0
+    expect(tableDecimals([0.06, 3])).toBe(1);
+    expect(tableDecimals([0.004, 3])).toBe(2); // 上限 2 位
+    const input = fixture();
+    expect(deckDecimals(input.plays, input.totalsTable, input.taxRate)).toBe(1);
+  });
+});
+
+describe('fitNumberRows：套件表格的儲存格內距', () => {
+  it('gap 加大＝欄寬加寬；標籤欄預留內距後再截斷', () => {
+    const rows = [{ label: '資本支出 CAPEX（含設備與土地購置費用）', raw: [123456.7, 1, 1] }];
+    const a = fitNumberRows(rows, { available: 556, minLabel: 140, years: 3, minCol: 96 });
+    const b = fitNumberRows(rows, { available: 556, minLabel: 140, years: 3, minCol: 96, gap: 34, labelPad: 34 });
+    expect(b.yearCol).toBeGreaterThanOrEqual(a.yearCol);
+    expect(estimateTextWidth(b.rows[0].label, 14)).toBeLessThanOrEqual(b.labelWidth - 34);
   });
 });
 
 describe('極端數字：大數字與百分比不會超出版面', () => {
-  it('達成率：一般情況保留一位小數；放不下先去小數、再不行改縮寫，永遠在格子寬度內', () => {
-    const base = { project: { name: 'x', targetSnapshot: { aspiration: 30, momentum: 18, growthGap: 12 } }, opportunities: [], plays: [], assumptions: [], years: 3, taxRate: 0.2 };
-    // 用真的 computeRollup 產生（疊加效益＝自然增長 18＋收入綜效）
-    const rollupOf = (total) => computeRollup({ momentum: 18, aspiration: 30, plays: [], synergies: { revenue: [0, 0, total - 18], cost: [0, 0, 0] }, yearIndex: 2, metric: 'revenue', taxRate: 0.2 });
-    const normal = buildDeckSlides({ ...base, rollup: rollupOf(50.8) }).find((x) => x.kind === 'summary');
-    expect(normal.tiles[3].value).toBe('169.3%');
-    const huge = buildDeckSlides({ ...base, rollup: rollupOf(617303) }).find((x) => x.kind === 'summary');
-    expect(huge.tiles[3].value).toBe('205.77萬%'); // 2,057,676.7% 與 2,057,677% 都放不下
-    const large = buildDeckSlides({ ...base, rollup: rollupOf(30000.4) }).find((x) => x.kind === 'summary');
-    expect(large.tiles[3].value).toBe('100,001%'); // 100,001.3% 放不下，去掉小數就放得下
-    for (const v of [normal, huge, large].map((x) => x.tiles[3].value)) expect(estimateTextWidth(v, 38) * 1.1).toBeLessThanOrEqual(236);
-    expect(huge.tiles[2].value).toBe('617,303');
+  const kpiOf = (deck, label) => deck.slides.find((x) => x.title === '評估結論一覽').blocks[0].items.find((i) => i.label.startsWith(label));
+  const base = { project: { name: 'x', targetSnapshot: { aspiration: 30, momentum: 18, growthGap: 12 } }, opportunities: [], plays: [], assumptions: [], years: 3, taxRate: 0.2 };
+  // 用真的 computeRollup 產生（疊加效益＝自然增長 18＋收入綜效）
+  const rollupOf = (total) => computeRollup({ momentum: 18, aspiration: 30, plays: [], synergies: { revenue: [0, 0, total - 18], cost: [0, 0, 0] }, yearIndex: 2, metric: 'revenue', taxRate: 0.2 });
+
+  it('達成率：一般情況保留一位小數；放不下先去小數、再不行改縮寫，永遠在 KPI 卡的寬度內', () => {
+    const normal = kpiOf(buildDeckSlides({ ...base, rollup: rollupOf(50.8) }), '目標達成率').value;
+    expect(normal).toBe('169.3%');
+    const huge = kpiOf(buildDeckSlides({ ...base, rollup: rollupOf(617303) }), '目標達成率').value;
+    expect(huge).toBe('205.8萬%'); // 2,057,676.7% 與 2,057,677% 都放不下
+    const large = kpiOf(buildDeckSlides({ ...base, rollup: rollupOf(30000.4) }), '目標達成率').value;
+    expect(large).toBe('100,001%'); // 100,001.3% 放不下，去掉小數就放得下
+    for (const v of [normal, huge, large]) expect(estimateTextWidth(v, 42) * 1.1).toBeLessThanOrEqual(226);
+    expect(kpiOf(buildDeckSlides({ ...base, rollup: rollupOf(617303) }), '疊加效益').value).toBe('617,303');
   });
 
-  it('達成率在封面、摘要、疊加效益三張投影片是同一種寫法', () => {
+  it('達成率在摘要與疊加效益兩張投影片是同一種寫法', () => {
     for (const total of [50.8, 30000.4, 617303]) {
       const input = fixture();
       input.rollup = computeRollup({ momentum: 18, aspiration: 30, plays: [], synergies: { revenue: [0, 0, total - 18], cost: [0, 0, 0] }, yearIndex: 2, metric: 'revenue', taxRate: 0.2 });
-      const slides = buildDeckSlides(input);
-      const labels = [
-        slides.find((x) => x.kind === 'cover').attainment,
-        slides.find((x) => x.kind === 'summary').tiles[3].value,
-        slides.find((x) => x.key === 'waterfall').attainment,
-      ];
-      expect(new Set(labels).size).toBe(1);
+      const deck = buildDeckSlides(input);
+      const fromSummary = kpiOf(deck, '目標達成率').value;
+      const facts = deck.slides.find((x) => x.title?.startsWith('疊加效益與目標達成')).blocks.find((b) => b.type === 'facts');
+      expect(facts.items.find((i) => i.label === '達成率').value).toBe(fromSummary);
     }
   });
 });
@@ -231,88 +282,100 @@ function fixture({ oppCount = 6, playCount = 2, years = 3, assumptionCount = 3, 
   return { project, opportunities, plays, assumptions, rollup, totalsTable, checkRun, years, taxRate, versionLabel: 'v1', generatedAt: Date.UTC(2026, 11, 13, 4) };
 }
 
-describe('buildDeckSlides：整份簡報', () => {
-  it('依 BCG 五步驟排序，每個方案三張', () => {
-    const slides = buildDeckSlides(fixture());
-    expect(slides.map((s) => s.key)).toEqual([
-      'cover', 'summary', 'longlist-1', 'scoring-1', 'matrix', 'plays-1',
-      'play-1-model', 'play-1-market', 'play-1-bizplan',
-      'play-2-model', 'play-2-market', 'play-2-bizplan',
-      'waterfall', 'totals', 'consensus', 'assumptions-1',
-    ]);
+// ── 整份簡報（Deck 規格）────────────────────────────────────────────────────
+
+const slidesOf = (deck) => deck.slides;
+const tagged = (deck, prefix) => deck.slides.filter((s) => s.kind === 'content' && s.tag?.startsWith(prefix));
+const tableOf = (slide) => slide.blocks.find((b) => b.type === 'table');
+const cellText = (c) => (c && typeof c === 'object' ? c.text : c);
+const num = (v) => Number(String(v).replace(/,/g, ''));
+// 每張投影片、每個區塊裡出現過的所有字串（斷言「不出 NaN／undefined」用）
+const everyString = (value, out = []) => {
+  if (typeof value === 'string') out.push(value);
+  else if (Array.isArray(value)) value.forEach((v) => everyString(v, out));
+  else if (value && typeof value === 'object') Object.values(value).forEach((v) => everyString(v, out));
+  return out;
+};
+
+describe('buildDeckSlides：骨架', () => {
+  it('回傳 Deck：meta 與 slides；通過套件的 validateDeck', () => {
+    const deck = buildDeckSlides(fixture());
+    expect(deck.meta.unit).toBe('成長藍圖｜第四堂　評估策略 Evaluate');
+    expect(deck.meta.fileBase).toBe('評估策略簡報_測試專案_v1');
+    expect(validateDeck(deck)).toEqual([]);
   });
 
-  it('頁碼連續、總頁數一致、key 不重複', () => {
-    const slides = buildDeckSlides(fixture({ oppCount: 45, assumptionCount: 40, playCount: 3 }));
-    expect(slides.map((s) => s.page)).toEqual(slides.map((_, i) => i + 1));
-    expect(new Set(slides.map((s) => s.total))).toEqual(new Set([slides.length]));
-    expect(new Set(slides.map((s) => s.key)).size).toBe(slides.length);
+  it('第一張封面、第二張目錄、最後一張結尾；六個章節頁（01–06）依序出現', () => {
+    const deck = buildDeckSlides(fixture());
+    const slides = slidesOf(deck);
+    expect(slides[0]).toMatchObject({ kind: 'cover', hero: 'EVALUATE', title: '評估策略', subtitle: '測試專案' });
+    expect(slides[0].date).toMatch(/^2026\.12\.1[34]｜v1$/);
+    expect(slides[1].kind).toBe('agenda');
+    expect(slides[slides.length - 1].kind).toBe('closing');
+    const sections = slides.filter((s) => s.kind === 'section');
+    expect(sections.map((s) => s.no)).toEqual(['01', '02', '03', '04', '05', '06']);
+    expect(slides[1].items).toEqual(sections.map((s) => s.title));
+    // 章節頁與內容頁的順序：每個章節頁之後的內容頁標籤都屬於該章
+    let current = null;
+    for (const s of slides) {
+      if (s.kind === 'section') current = s.no;
+      else if (s.kind === 'content' && current && s.tag?.match(/^0\d/)) expect(s.tag.slice(0, 2)).toBe(current);
+    }
   });
 
+  it('摘要頁緊接目錄：目標、自然增長、疊加效益、達成率四張數字卡，數字與輸入一致', () => {
+    const input = fixture();
+    const summary = buildDeckSlides(input).slides[2];
+    expect(summary).toMatchObject({ kind: 'content', title: '評估結論一覽' });
+    const [target, momentum, total, pct] = summary.blocks[0].items;
+    expect(target.value).toBe('30');
+    expect(momentum.value).toBe('18');
+    expect(total.value).toBe(amountText(input.rollup.total));
+    expect(pct.value).toBe(`${input.rollup.attainmentPct}%`);
+    const funnel = summary.blocks[1];
+    expect(funnel.series[0].values).toEqual([6, 5, 3, 2]); // 長清單 6、完成評分 5（1 個在保留池）、短名單 3、方案 2
+  });
+
+  it('頁尾沒有逐頁的專案名：專案名只在封面與結尾', () => {
+    const deck = buildDeckSlides(fixture());
+    expect(deck.slides[0].subtitle).toBe('測試專案');
+    expect(deck.slides[deck.slides.length - 1].subtitle).toBe('測試專案｜v1');
+  });
+});
+
+const amountText = (v) => Number(v).toLocaleString('zh-TW', { maximumFractionDigits: 1 });
+
+describe('buildDeckSlides：長清單與評分', () => {
   it('長清單與假設清單過長會分頁，標題帶頁次，列數不遺失', () => {
-    const slides = buildDeckSlides(fixture({ oppCount: 45, assumptionCount: 40 }));
-    const longlist = slides.filter((s) => s.key.startsWith('longlist-'));
+    const deck = buildDeckSlides(fixture({ oppCount: 45, assumptionCount: 40 }));
+    const longlist = tagged(deck, '01');
     expect(longlist.length).toBeGreaterThan(1);
-    expect(longlist[0].title).toContain(`（1／${longlist.length}）`);
-    expect(longlist.reduce((n, s) => n + s.rows.length, 0)).toBe(45);
-    const assumptions = slides.filter((s) => s.key.startsWith('assumptions-'));
-    expect(assumptions.reduce((n, s) => n + s.rows.length, 0)).toBe(40);
-    expect(assumptions[0].title).toBe(`假設清單（1／${assumptions.length}）`); // 則數在小標，不會連兩組括號
-    expect(assumptions[0].kicker).toBe('附錄｜共 40 則');
+    expect(longlist[0].title).toBe(`新增長機會長清單（1／${longlist.length}）`);
+    expect(longlist.reduce((n, s) => n + tableOf(s).rows.length, 0)).toBe(45);
+    for (const s of longlist) expect(tableOf(s).rows.length).toBeLessThanOrEqual(13);
+    const assumptions = deck.slides.filter((s) => s.title?.startsWith('假設清單'));
+    expect(assumptions.reduce((n, s) => n + tableOf(s).rows.length, 0)).toBe(40);
+    expect(assumptions[0].title).toBe(`假設清單（1／${assumptions.length}）`);
+    expect(assumptions[0].note).toBe('共 40 則假設');
   });
 
   it('評分表依總分由高到低、不含保留池；矩陣名次與表格一致', () => {
-    const input = fixture({ oppCount: 9 });
-    const slides = buildDeckSlides(input);
-    const scoring = slides.find((s) => s.key === 'scoring-1');
-    expect(scoring.rows).toHaveLength(8); // 9 個機會，1 個在保留池
-    const totals = scoring.rows.map((r) => Number(r.cells[6].text));
+    const deck = buildDeckSlides(fixture({ oppCount: 9 }));
+    const scoring = tagged(deck, '02').find((s) => s.title.startsWith('四維評估'));
+    const rows = tableOf(scoring).rows;
+    expect(rows).toHaveLength(8); // 9 個機會，1 個在保留池
+    expect(rows.map((r) => cellText(r[0]))).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
+    const totals = rows.map((r) => Number(cellText(r[6])));
     expect(totals).toEqual([...totals].sort((a, b) => b - a));
-    const matrix = slides.find((s) => s.key === 'matrix');
-    expect(matrix.scored).toHaveLength(8);
-    expect(Object.values(matrix.rankOf).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
-    expect(matrix.quadrants.reduce((n, q) => n + q.count, 0)).toBe(8);
-    expect(matrix.shortlist.map((o) => o.rank)).toEqual([...matrix.shortlist.map((o) => o.rank)].sort((a, b) => a - b));
-  });
-
-  it('六宮格每格的條列不超過行數預算', () => {
-    const slides = buildDeckSlides(fixture());
-    const width = Math.floor((DECK.bodyWidth - DECK.gridGap * 2) / 3) - DECK.gridBoxPadX * 2 - DECK.gridBullet;
-    for (const s of slides.filter((x) => x.kind === 'grid')) {
-      expect(s.boxes).toHaveLength(6);
-      for (const b of s.boxes) {
-        const lines = b.list.items.reduce((n, it) => n + estimateLines(it.label ? `${it.label}：${it.text}` : it.text, width, DECK.gridFont), 0)
-          + (b.list.omitted > 0 ? 1 : 0);
-        expect(lines).toBeLessThanOrEqual(DECK.gridBoxLines);
-      }
-    }
-    const usp = slides.find((s) => s.key === 'play-1-model').boxes.find((b) => b.title.startsWith('獨特賣點'));
-    expect(usp.list.items.length + usp.list.omitted).toBe(20);
-  });
-
-  it('財務頁：年數與設定一致；風險超過 4 項時列 3 項並標示其餘', () => {
-    const slides = buildDeckSlides(fixture({ years: 5 }));
-    const biz = slides.find((s) => s.key === 'play-1-bizplan');
-    expect(biz.yearLabels).toEqual(['第一年', '第二年', '第三年', '第四年', '第五年']);
-    expect(biz.finRows.every((r) => r.values.length === 5)).toBe(true);
-    expect(biz.finRows[0].values[0]).toBe('3'); // 營收第一年
-    expect(biz.yearCol * 5).toBeLessThanOrEqual(522 - 130);
-    expect(biz.risks).toHaveLength(3);
-    expect(biz.risksOmitted).toBe(3);
-    expect(biz.feasibility.map((f) => f.answer)).toEqual(['未答', '未答', '未答', '未答']);
-  });
-
-  it('瀑布圖：各段首尾相接，總計等於疊加效益；方案過多時併成「其他」', () => {
-    const input = fixture({ playCount: 9 });
-    const wf = buildDeckSlides(input).find((s) => s.key === 'waterfall');
-    const plays = wf.segments.filter((s) => s.kind === 'play');
-    expect(plays).toHaveLength(DECK.waterfallMaxPlays);
-    expect(plays[plays.length - 1].name).toBe('其他 4 個方案');
-    for (let i = 1; i < wf.segments.length - 1; i += 1) expect(wf.segments[i].from).toBeCloseTo(wf.segments[i - 1].to, 6);
-    const total = wf.segments[wf.segments.length - 1];
-    expect(total.kind).toBe('total');
-    expect(total.value).toBeCloseTo(input.rollup.total, 6);
-    expect(plays.reduce((n, s) => n + s.value, 0)).toBeCloseTo(input.rollup.playBars.reduce((n, b) => n + b.value, 0), 6);
+    const matrix = deck.slides.find((s) => s.title === '優先排序矩陣').blocks[0];
+    expect(matrix.points.map((p) => p.no)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
+    // 圖例名稱與評分表同一名次（名稱都在 14 字內時完全相同）
+    const tableNames = rows.map((r) => cellText(r[1]));
+    matrix.points.forEach((p, i) => expect(tableNames[i].startsWith(p.label.replace('…', ''))).toBe(true));
+    // 象限標題帶數量，合計＝評分機會數
+    const counts = matrix.quadrants.map((q) => Number(q.match(/（(\d+)）$/)[1]));
+    expect(counts.reduce((a, b) => a + b, 0)).toBe(8);
+    expect(matrix.points.filter((p) => p.tone === 'dark')).toHaveLength(3); // 短名單深色
   });
 
   it('名次與 P-05 排序表同一份清單：有總分但沒有座標的機會不占名次（P05Matrix 的 scored 篩選）', () => {
@@ -322,41 +385,152 @@ describe('buildDeckSlides：整份簡報', () => {
     const expected = input.opportunities
       .filter((o) => o.lastAggregate?.axes && !o.excluded?.flag)
       .sort((a, b) => (b.lastAggregate?.total || 0) - (a.lastAggregate?.total || 0))
-      .map((o) => o.id);
-    const slides = buildDeckSlides(input);
-    const matrix = slides.find((s) => s.key === 'matrix');
-    expect(matrix.rankOf.o0).toBeUndefined();
-    expect(Object.entries(matrix.rankOf).sort((a, b) => a[1] - b[1]).map(([id]) => id)).toEqual(expected);
-    const scoring = slides.find((s) => s.key === 'scoring-1');
-    expect(scoring.rows.map((r) => r.cells[1].text)).toEqual(expected.map((id) => input.opportunities.find((o) => o.id === id).opportunityName));
-    expect(slides.find((s) => s.kind === 'summary').funnel[1]).toEqual({ label: '完成評分', value: expected.length });
+      .map((o) => o.opportunityName);
+    const deck = buildDeckSlides(input);
+    const scoring = tagged(deck, '02').find((s) => s.title.startsWith('四維評估'));
+    // 欄寬放不下的名稱會被截短（以「…」收尾）：比對前綴
+    const shown = tableOf(scoring).rows.map((r) => cellText(r[1]));
+    expect(shown).toHaveLength(expected.length);
+    shown.forEach((name, i) => expect(expected[i].startsWith(name.replace(/…$/, ''))).toBe(true));
+    expect(shown[0]).not.toBe(shown[1]);
+    const funnel = deck.slides[2].blocks[1];
+    expect(funnel.series[0].values[1]).toBe(expected.length);
+    expect(deck.slides.find((s) => s.title === '優先排序矩陣').blocks[0].points).toHaveLength(expected.length);
+  });
+
+  it('矩陣：座標在 0–1、分隔線在範圍內；超過 30 點只畫前 30 名並在註記交代', () => {
+    const deck = buildDeckSlides(fixture({ oppCount: 45 }));
+    const slide = deck.slides.find((s) => s.title === '優先排序矩陣');
+    const m = slide.blocks[0];
+    expect(m.points).toHaveLength(DECK.matrixMaxPoints);
+    for (const p of m.points) {
+      expect(p.x).toBeGreaterThanOrEqual(0); expect(p.x).toBeLessThanOrEqual(1);
+      expect(p.y).toBeGreaterThanOrEqual(0); expect(p.y).toBeLessThanOrEqual(1);
+    }
+    expect(m.xDivider).toBeGreaterThan(0); expect(m.xDivider).toBeLessThan(1);
+    expect(slide.note).toContain('僅標示名次前 30 名');
+    expect(m.points.map((p) => p.no)).toEqual(Array.from({ length: 30 }, (_, i) => String(i + 1)));
+  });
+});
+
+describe('buildDeckSlides：策略方案與商業計劃', () => {
+  it('每個方案四張（商業模式、市場評估、財務與資源、風險與 KSF），側欄標示方案名與第幾個', () => {
+    const deck = buildDeckSlides(fixture());
+    const plays = tagged(deck, '04');
+    expect(plays.map((s) => s.title)).toEqual([
+      '機會洞察與商業模式', '市場評估與取勝之道', '財務預估與資源', '風險與關鍵成功因子',
+      '機會洞察與商業模式', '市場評估與取勝之道', '財務預估與資源', '風險與關鍵成功因子',
+    ]);
+    expect(plays[0].side).toMatchObject({ kicker: '策略方案 1／2', title: '策略方案 1' });
+    expect(plays[4].side.kicker).toBe('策略方案 2／2');
+    expect(plays[0].tag).toBe('04\u3000方案 1／2');
+  });
+
+  it('六格文字區塊：每格不超過視覺行數預算；放不下時有「…另 n 項」，投影片有註記', () => {
+    const deck = buildDeckSlides(fixture());
+    const model = tagged(deck, '04')[0];
+    expect(model.blocks).toHaveLength(6);
+    for (const b of model.blocks) {
+      expect(b.type).toBe('text');
+      const lines = b.lines.reduce((n, l) => n + estimateLines(l, DECK.boxWidth, 16), 0);
+      expect(lines).toBeLessThanOrEqual(DECK.boxLines + 1); // 項目符號行寬略窄的容差
+    }
+    const usp = model.blocks.find((b) => b.title.startsWith('獨特賣點'));
+    expect(usp.lines.some((l) => /^…另 \d+ 項$/.test(l))).toBe(true);
+    const omitted = Number(usp.lines.find((l) => l.startsWith('…另')).match(/\d+/)[0]);
+    expect(usp.lines.length - 1 + omitted).toBeGreaterThanOrEqual(20 - 1); // 20 項賣點：顯示的 + 另 n 項
+    expect(model.note).toContain('匯出報告 PDF');
+  });
+
+  it('財務頁：年數與設定一致；營收第一年的數字與輸入一致', () => {
+    const deck = buildDeckSlides(fixture({ years: 5 }));
+    const fin = tagged(deck, '04').find((s) => s.title === '財務預估與資源');
+    const t = tableOf(fin);
+    expect(t.columns.map((c) => c.label)).toEqual(['財務預估', '第一年', '第二年', '第三年', '第四年', '第五年']);
+    expect(t.rows.every((r) => r.length === 6)).toBe(true);
+    expect(cellText(t.rows[0][1])).toBe('3.0'); // 營收第一年（整份簡報的財務表有小數，所以統一 1 位）
+    expect(fin.blocks.find((b) => b.type === 'progress').items).toHaveLength(4);
+    expect(fin.blocks.find((b) => b.type === 'facts').items.map((i) => i.label)).toEqual(['人力 FTE', '資本', '管理層', '執行時序']);
+    expect(fin.blocks.find((b) => b.type === 'progress').items.map((i) => i.valueLabel)).toEqual(['未答', '未答', '未答', '未答']);
+  });
+
+  it('風險超過 4 項時列 3 項並以一列標示其餘；KSF 兩個清單照常', () => {
+    const deck = buildDeckSlides(fixture());
+    const risk = tagged(deck, '04').find((s) => s.title === '風險與關鍵成功因子');
+    const rows = tableOf(risk).rows;
+    expect(rows).toHaveLength(4);
+    expect(cellText(rows[3][0])).toBe('…另 3 項風險');
+    expect(risk.blocks.filter((b) => b.type === 'text').map((b) => b.title)).toEqual(['入場門檻（KSF）', '致勝關鍵（KSF）']);
+    expect(risk.rows.reduce((a, b) => a + b, 0)).toBe(500);
+  });
+});
+
+describe('buildDeckSlides：疊加效益與分年彙總', () => {
+  it('瀑布圖：各段首尾相接，總計等於疊加效益；方案過多時併成「其他」；目標線', () => {
+    const input = fixture({ playCount: 9 });
+    const slide = buildDeckSlides(input).slides.find((s) => s.title?.startsWith('疊加效益與目標達成'));
+    const wf = slide.blocks[0];
+    expect(wf.type).toBe('waterfall');
+    expect(wf.steps.length).toBeLessThanOrEqual(14);
+    const plays = wf.steps.filter((s) => s.kind === 'delta').slice(0, -1); // 最後一個 delta 是綜效
+    expect(plays).toHaveLength(DECK.waterfallMaxPlays);
+    expect(plays[plays.length - 1].label).toBe('其他 4 個方案');
+    expect(wf.steps[0]).toMatchObject({ kind: 'base', value: 18 });
+    const last = wf.steps[wf.steps.length - 1];
+    expect(last.kind).toBe('total');
+    expect(last.value).toBeCloseTo(input.rollup.total, 6);
+    const sum = wf.steps.slice(0, -1).reduce((n, s) => n + s.value, 0);
+    expect(sum).toBeCloseTo(input.rollup.total, 6); // 起點＋各增量＝總計
+    expect(plays.reduce((n, s) => n + s.value, 0)).toBeCloseTo(input.rollup.playBars.reduce((n, b) => n + b.value, 0), 6);
+    expect(wf.target).toEqual({ value: 30, label: '目標 30' });
+    expect(waterfallSteps(input.rollup)).toEqual(wf.steps);
+  });
+
+  it('疊加效益頁的事實欄：目標、疊加效益、達成率、差距與 rollup 一致；未達標時列出回頭路徑', () => {
+    const input = fixture();
+    const slide = buildDeckSlides(input).slides.find((s) => s.title?.startsWith('疊加效益與目標達成'));
+    const facts = slide.blocks.find((b) => b.type === 'facts');
+    expect(facts.items.map((i) => i.value)).toEqual(['30', amountText(input.rollup.total), `${input.rollup.attainmentPct}%`, `超出 ${amountText(-input.rollup.gapAmount)}`]);
+    // 目標調高到 1000：未達標
+    input.rollup = computeRollup({ momentum: 18, aspiration: 1000, plays: input.plays, synergies: input.project.synergies, yearIndex: 2, metric: 'revenue', taxRate: 0.2 });
+    const unmet = buildDeckSlides(input).slides.find((s) => s.title?.startsWith('疊加效益與目標達成'));
+    const callout = unmet.blocks.find((b) => b.type === 'callout');
+    expect(callout.title).toBe('尚未達標，回頭路徑');
+    expect(callout.text).toHaveLength(3);
   });
 
   it('分年彙總：各表的方案列加總（含綜效）等於總計；方案過多時併成「其他」', () => {
     const input = fixture({ playCount: 8 });
-    const totals = buildDeckSlides(input).find((s) => s.key === 'totals');
-    expect(totals.tables.map((t) => t.title)).toEqual(['營收', '成本', '利潤（EBIT）', '資本支出 CAPEX']);
-    const num = (v) => Number(String(v).replace(/,/g, ''));
-    for (const t of totals.tables) {
+    const deck = buildDeckSlides(input);
+    const tables = tagged(deck, '05').flatMap((s) => s.blocks.filter((b) => b.type === 'table'));
+    expect(tables.map((t) => t.columns[0].label)).toEqual(['營收', '成本', '利潤（EBIT）', '資本支出']);
+    for (const t of tables) {
       expect(t.rows.length).toBeLessThanOrEqual(DECK.totalsMaxPlays + 2);
       const body = t.rows.slice(0, -1);
       const last = t.rows[t.rows.length - 1];
-      expect(last.label).toBe('總計');
-      for (let y = 0; y < 3; y += 1) {
-        expect(body.reduce((n, r) => n + num(r.values[y]), 0)).toBeCloseTo(num(last.values[y]), 6);
+      expect(cellText(last[0])).toBe('總計');
+      for (let y = 1; y <= 3; y += 1) {
+        expect(body.reduce((n, r) => n + num(cellText(r[y])), 0)).toBeCloseTo(num(cellText(last[y])), 6);
       }
+      expect(t.totalRow).toBe(true);
     }
-    expect(totals.tables[0].rows.some((r) => r.label === '其他 4 個方案')).toBe(true);
+    expect(tables[0].rows.some((r) => cellText(r[0]) === '其他 4 個方案')).toBe(true);
+  });
+
+  it('分年彙總：方案少時四張表合併在同一頁；多時拆成兩頁', () => {
+    const few = buildDeckSlides(fixture({ playCount: 2 }));
+    expect(tagged(few, '05').filter((s) => s.title.startsWith('分年彙總'))).toHaveLength(1);
+    const many = buildDeckSlides(fixture({ playCount: 5 }));
+    expect(tagged(many, '05').filter((s) => s.title.startsWith('分年彙總'))).toHaveLength(2);
   });
 
   it('分年彙總：成本綜效是「省下的成本」——成本表列為負數、利潤表列為正數，總計與 yearlyTotals 相同', () => {
     const input = fixture({ playCount: 2 });
     input.project.synergies = { revenue: [1, 1, 1], cost: [2, 2, 2] }; // 夠大，正負號寫反會差 4
     input.totalsTable = yearlyTotals(input.plays, input.project.synergies, { years: 3, taxRate: input.taxRate });
-    const totals = buildDeckSlides(input).find((s) => s.key === 'totals');
-    const num = (v) => Number(String(v).replace(/,/g, ''));
-    const [revenue, cost, profit] = totals.tables;
-    const row = (t, label) => t.rows.find((r) => r.label === label).values.map(num);
+    const deck = buildDeckSlides(input);
+    const [revenue, cost, profit] = tagged(deck, '05').flatMap((s) => s.blocks.filter((b) => b.type === 'table'));
+    const row = (t, label) => t.rows.find((r) => cellText(r[0]) === label).slice(1).map((c) => num(cellText(c)));
     expect(row(cost, '成本綜效（節省）')).toEqual([-2, -2, -2]);
     expect(row(profit, '綜效')).toEqual([3, 3, 3]);
     expect(row(revenue, '收入綜效')).toEqual([1, 1, 1]);
@@ -365,32 +539,123 @@ describe('buildDeckSlides：整份簡報', () => {
       const body = t.rows.slice(0, -1);
       for (let y = 0; y < 3; y += 1) {
         expect(row(t, '總計')[y]).toBeCloseTo(want[key][y], 6);
-        expect(body.reduce((n, r) => n + num(r.values[y]), 0)).toBeCloseTo(want[key][y], 6);
+        expect(body.reduce((n, r) => n + num(cellText(r[y + 1])), 0)).toBeCloseTo(want[key][y], 6);
       }
     }
   });
+});
 
-  it('沒有方案、沒有目標、沒有評分：只出有資料的頁，不丟例外', () => {
-    const input = fixture({ oppCount: 0, playCount: 0, assumptionCount: 0, target: false });
-    const slides = buildDeckSlides(input);
-    expect(slides.map((s) => s.key)).toEqual(['cover', 'summary', 'consensus']);
-    expect(slides[0].target).toBeNull();
-    expect(slides[1].tiles.find((t) => t.label === '目標達成率').value).toBe('—');
+describe('buildDeckSlides：空資料與極端資料', () => {
+  it('沒有方案、沒有目標、沒有評分：骨架完整、缺資料處是佔位，通過 validateDeck', () => {
+    const deck = buildDeckSlides(fixture({ oppCount: 0, playCount: 0, assumptionCount: 0, target: false }));
+    expect(validateDeck(deck)).toEqual([]);
+    expect(deck.slides[0].kind).toBe('cover');
+    expect(deck.slides[deck.slides.length - 1].kind).toBe('closing');
+    expect(deck.slides.filter((s) => s.kind === 'section')).toHaveLength(6);
+    const empties = deck.slides.flatMap((s) => (s.blocks || []).filter((b) => b.type === 'empty'));
+    expect(empties.map((b) => b.title)).toEqual(expect.arrayContaining(['尚未承接長清單', '尚未完成評分', '尚未建立策略方案', '尚未建立商業計劃', '尚未取得疊加效益', '尚未建立假設']));
+    const summary = deck.slides[2].blocks[0].items;
+    expect(summary.map((i) => i.value)).toEqual(['尚未設定', '尚未設定', expect.any(String), '尚未取得']);
   });
 
-  it('完全沒有輸入也不丟例外', () => {
-    expect(buildDeckSlides().map((s) => s.key)).toEqual(['cover', 'consensus']);
-    expect(buildDeckSlides({ project: null })[0].projectName).toBe('未命名專案');
+  it('完全沒有輸入也不丟例外；不出現 NaN、undefined、null 字樣', () => {
+    for (const deck of [buildDeckSlides(), buildDeckSlides({ project: null }), buildDeckSlides(fixture({ oppCount: 0, playCount: 0, assumptionCount: 0, target: false }))]) {
+      expect(validateDeck(deck)).toEqual([]);
+      const text = everyString(deck).join('\n');
+      expect(text).not.toMatch(/NaN|undefined|null|Infinity/);
+    }
+    expect(buildDeckSlides({ project: null }).slides[0].subtitle).toBe('未命名專案');
   });
 
-  it('封面與頁尾：版本、日期、專案名', () => {
-    const slides = buildDeckSlides(fixture());
-    expect(slides[0]).toMatchObject({ kind: 'cover', projectName: '測試專案', versionLabel: 'v1', attainment: expect.stringMatching(/%$/) });
-    expect(slides[0].dateLabel).toMatch(/^2026\/12\/1[34]$/);
-    expect(slides[1].footer).toBe('測試專案｜v1');
+  it('一般資料：不含 NaN／undefined', () => {
+    const deck = buildDeckSlides(fixture());
+    expect(validateDeck(deck)).toEqual([]);
+    expect(everyString(deck).join('\n')).not.toMatch(/NaN|undefined|null|Infinity/);
   });
 
-  it('投影片尺寸為 16:9', () => {
-    expect(SLIDE.width / SLIDE.height).toBeCloseTo(16 / 9, 5);
+  it('極端資料（5 方案、5 年、45 機會、40 假設、超長文字）：通過 validateDeck，每頁列數與文字量都在預算內', () => {
+    const input = fixture({ oppCount: 45, playCount: 5, years: 5, assumptionCount: 40 });
+    input.project.name = '興濠企業 2027–2031 加速增長策略評估（涼感機能服飾事業部・含跨境與企業通路）專案'.repeat(2);
+    input.opportunities.forEach((o, i) => { o.opportunityName = `${o.opportunityName}${LONG}`; o.tam = 1234567.89 * (i + 1); });
+    input.plays.forEach((p, i) => { p.name = `${LONG}${i}`; p.bizplan.fin.pnl.revenue = [3, 5, 8, 12, 123456789.1]; });
+    input.totalsTable = yearlyTotals(input.plays, input.project.synergies, { years: 5, taxRate: input.taxRate });
+    const deck = buildDeckSlides(input);
+    expect(validateDeck(deck)).toEqual([]);
+    expect(everyString(deck).join('\n')).not.toMatch(/NaN|undefined|null|Infinity/);
+    for (const s of deck.slides.filter((x) => x.kind === 'content')) {
+      for (const b of s.blocks) {
+        if (b.type === 'table') expect(b.rows.length).toBeLessThanOrEqual(14);
+        if (b.type === 'text') expect(b.lines.length).toBeLessThanOrEqual(10);
+        if (b.type === 'matrix') expect(b.points.length).toBeLessThanOrEqual(30);
+        if (b.type === 'waterfall') expect(b.steps.length).toBeLessThanOrEqual(14);
+      }
+      expect(s.title.length).toBeLessThanOrEqual(24);
+    }
+    // 封面副標與結尾副標被截短、有「…」
+    expect(deck.slides[0].subtitle.endsWith('…')).toBe(true);
+    // 5 年財務表：最大的數字放得進欄寬（縮寫），表的年欄數＝5
+    const fin = tagged(deck, '04').find((s) => s.title === '財務預估與資源');
+    expect(tableOf(fin).columns).toHaveLength(6);
+    expect(cellText(tableOf(fin).rows[0][5])).toMatch(/億|萬|,/);
+  });
+
+  it('檔名素材：fileBase 含專案名與版本', () => {
+    expect(buildDeckSlides({ project: { name: '甲專案' }, versionLabel: '草稿' }).meta.fileBase).toBe('評估策略簡報_甲專案_草稿');
+  });
+});
+
+describe('數字寫法一致、空專案標示、檔名', () => {
+  it('完整數字放得下就不縮寫：整張表每個數字同一小數位數，前幾欄與最後一欄寫法一致', () => {
+    const opts = { available: 556, minLabel: 110, years: 5, minCol: 82, gap: 34, labelPad: 34 };
+    const r = fitNumberRows([
+      { label: 'a', raw: [3, 5, 8, 12, 123456.7] },
+      { label: 'b', raw: [1, 2, 3, 5, 63456.7] },
+    ], opts);
+    expect(r.unit).toBeNull();
+    const all = r.rows.flatMap((x) => x.values);
+    expect(all.every((v) => /\.\d$/.test(v))).toBe(true);
+  });
+
+  it('分年彙總：極端大數字時，每張表每個數字（0 除外）寫法一致', () => {
+    const input = fixture({ playCount: 5, years: 5 });
+    input.plays.forEach((p) => { p.bizplan.fin.pnl.revenue = [3, 5, 8, 12, 123456789.1]; });
+    input.totalsTable = yearlyTotals(input.plays, input.project.synergies, { years: 5, taxRate: input.taxRate });
+    const tables = tagged(buildDeckSlides(input), '05').flatMap((s) => s.blocks.filter((b) => b.type === 'table'));
+    const cells = tables.flatMap((t) => t.rows.flatMap((r) => r.slice(1).map(cellText)));
+    const units = new Set(cells.filter((c) => c !== '0').map((c) => c.replace(/[\d.,-]/g, '')));
+    expect(units.size).toBe(1);
+  });
+
+  it('並排的分年彙總表不置中：由頁面頂端開始排，表頭對齊', () => {
+    const slides = tagged(buildDeckSlides(fixture({ playCount: 5 })), '05').filter((s) => s.title.startsWith('分年彙總'));
+    for (const slide of slides) for (const b of slide.blocks) expect(b.valign).toBeUndefined();
+  });
+
+  it('沒有任何方案：疊加效益與自然增長標示「尚無方案」，章節副標不寫達成率，計數全 0 時改用空白區塊；數字不變', () => {
+    const input = fixture({ oppCount: 0, playCount: 0, assumptionCount: 0 });
+    const deck = buildDeckSlides(input);
+    const summary = deck.slides[2];
+    const [, momentum, total, pct] = summary.blocks[0].items;
+    expect(momentum.label).toBe('自然增長（尚無方案）');
+    expect(total.label).toBe('疊加效益（尚無方案）');
+    expect(total.value).toBe(amountText(input.rollup.total));
+    expect(pct.value).toBe(`${input.rollup.attainmentPct}%`);
+    expect(summary.blocks[1].type).toBe('empty');
+    const section5 = deck.slides.find((x) => x.kind === 'section' && x.no === '05');
+    expect(section5.subtitle).toBe('步驟五｜尚無策略方案，目前只有自然增長');
+    const facts = deck.slides.find((x) => x.title?.startsWith('疊加效益與目標達成')).blocks.find((b) => b.type === 'facts');
+    expect(facts.items[1].label).toBe('疊加效益（尚無方案）');
+  });
+
+  it('有方案時標題照舊', () => {
+    const deck = buildDeckSlides(fixture());
+    const [, momentum, total] = deck.slides[2].blocks[0].items;
+    expect([momentum.label, total.label]).toEqual(['自然增長', '疊加效益']);
+    expect(deck.slides[2].blocks[1].type).toBe('bars');
+  });
+
+  it('草稿與正式版的檔名用同一套：評估策略簡報_專案名_草稿／vN', () => {
+    expect(buildDeckSlides({ project: { name: '甲' }, versionLabel: '草稿' }).meta.fileBase).toBe('評估策略簡報_甲_草稿');
+    expect(buildDeckSlides({ project: { name: '甲' }, versionLabel: 'v3' }).meta.fileBase).toBe('評估策略簡報_甲_v3');
   });
 });

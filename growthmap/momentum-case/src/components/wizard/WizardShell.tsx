@@ -7,15 +7,7 @@ import Step3Historical from './Step3Historical';
 import Step4Future from './Step4Future';
 import Step5Wicked from './Step5Wicked';
 import ExportButton from '@/components/ExportButton';
-
-const STEPS = [
-  { label: '總覽', shortLabel: '0' },
-  { label: '營收拆解', shortLabel: '1' },
-  { label: '驅動因子', shortLabel: '2' },
-  { label: '歷史瀑布圖', shortLabel: '3' },
-  { label: '未來預測', shortLabel: '4' },
-  { label: '棘手挑戰', shortLabel: '5' },
-];
+import { STEPS } from './steps';
 
 export default function WizardShell() {
   const { currentStep, setCurrentStep } = useAssignmentStore();
@@ -118,8 +110,8 @@ export default function WizardShell() {
             ← 上一步
           </button>
           {/* 手機：上一步／下一步並排等寬，匯出鈕自成一列；≥sm 維持原本三顆同列（上一步・匯出・下一步） */}
-          <div className="order-3 sm:order-2 w-full sm:w-auto [&>button]:w-full [&>button]:justify-center sm:[&>button]:w-auto">
-            <ExportButton stepLabel={`${currentStep}_${STEPS[currentStep]?.label ?? ''}`} />
+          <div className="order-3 sm:order-2 w-full sm:w-auto">
+            <ExportButton />
           </div>
           <button
             onClick={() => setCurrentStep(Math.min(STEPS.length - 1, currentStep + 1))}

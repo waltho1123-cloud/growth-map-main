@@ -82,9 +82,9 @@ export default function OpportunityEditor() {
       {/* Editor Panel */}
       <div className="absolute inset-y-0 right-0 w-full max-w-4xl glass-card flex flex-col animate-slide-in" style={{ backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)', background: 'rgba(255,255,255,0.72)' }}>
         {/* Header */}
-        <div className="glass-header px-4 sm:px-6 py-4 flex items-center justify-between shrink-0">
-          <div>
-            <h2 className="text-lg font-bold text-gray-800">
+        <div className="glass-header px-4 sm:px-6 py-4 flex items-center justify-between gap-3 shrink-0">
+          <div className="min-w-0">
+            <h2 title={opp.opportunityName || undefined} className="text-lg font-bold text-gray-800 break-words [overflow-wrap:anywhere] line-clamp-1 sm:line-clamp-2">
               {opp.opportunityName || '新增增長機會'}
             </h2>
             <p className="text-gray-400 text-xs mt-0.5">
@@ -93,7 +93,8 @@ export default function OpportunityEditor() {
           </div>
           <button
             onClick={handleClose}
-            className="text-gray-400 hover:text-gray-700 transition-colors"
+            aria-label="關閉編輯器"
+            className="shrink-0 -m-2 p-2 text-gray-400 hover:text-gray-700 transition-colors"
           >
             <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -115,7 +116,7 @@ export default function OpportunityEditor() {
                 }`}
               >
                 <span className="block">{tab.label}</span>
-                <span className="block text-xs font-normal mt-0.5 opacity-70">{tab.subtitle}</span>
+                <span className="hidden sm:block text-xs font-normal mt-0.5 opacity-70">{tab.subtitle}</span>
               </button>
             ))}
           </nav>

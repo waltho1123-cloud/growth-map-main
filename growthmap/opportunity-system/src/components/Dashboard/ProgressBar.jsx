@@ -23,7 +23,7 @@ export default function ProgressBar({ count, total }) {
 
   return (
     <div className="w-full">
-      <div className="flex justify-between items-center mb-1">
+      <div className="flex flex-wrap justify-between items-center gap-x-4 gap-y-1 mb-1">
         <span className="text-sm font-medium text-gray-600">
           已納入長清單 <span className="text-lg font-bold text-gray-800">{count}</span> 個
           {typeof total === 'number' && <span className="text-gray-400">／共 {total} 個機會</span>}

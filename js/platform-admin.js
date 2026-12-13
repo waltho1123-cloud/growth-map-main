@@ -49,11 +49,11 @@ function renderLogs(rows) {
   tbody.innerHTML = rows.map((r) => {
     const detail = r.detail && Object.keys(r.detail).length ? JSON.stringify(r.detail) : '';
     return `<tr>
-      <td>${fmt(r.at)}</td>
-      <td class="muted">${esc(r.actorEmail || r.actorUid || '—')}</td>
-      <td><b>${esc(ACTION_LABEL[r.action] || r.action || '—')}</b></td>
-      <td>${esc(r.targetEmail || r.targetUid || '—')}</td>
-      <td class="muted" style="font-size:.75rem;word-break:break-all">${esc(detail)}</td>
+      <td class="nowrap" data-label="時間">${fmt(r.at)}</td>
+      <td class="muted" data-label="操作者">${esc(r.actorEmail || r.actorUid || '—')}</td>
+      <td data-label="動作"><b>${esc(ACTION_LABEL[r.action] || r.action || '—')}</b></td>
+      <td data-label="對象">${esc(r.targetEmail || r.targetUid || '—')}</td>
+      <td class="muted" data-label="細節" style="font-size:.75rem;word-break:break-all">${esc(detail)}</td>
     </tr>`;
   }).join('');
 }
@@ -72,18 +72,18 @@ function renderUsers() {
   }
   tbody.innerHTML = users.map((u) => `
     <tr class="${u.blocked ? 'row-blocked' : ''}">
-      <td class="cell-id">
+      <td class="cell-id"><div class="cell-flex">
         ${u.photoURL ? `<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer">` : '<span class="avatar-fallback">' + esc((u.displayName || u.email || '?')[0].toUpperCase()) + '</span>'}
         <span>
           <b>${esc(u.displayName || '（無名稱）')}</b><br>
           <span class="muted">${esc(u.email)}</span>
           ${u.emailVerified === false ? '<span class="badge badge-warn" title="未驗證前不能用 AI、接受邀請或當管理員">email 未驗證</span>' : ''}
         </span>
-      </td>
-      <td>${fmt(u.firstSeenAt)}</td>
-      <td>${fmt(u.lastSeenAt)}</td>
-      <td class="muted">${esc(u.lastPath || '—')}</td>
-      <td>${u.blocked ? '<span class="badge badge-blocked">已封鎖</span>' : '<span class="badge badge-ok">正常</span>'}</td>
+      </div></td>
+      <td class="nowrap" data-label="首次使用">${fmt(u.firstSeenAt)}</td>
+      <td class="nowrap" data-label="最後活動">${fmt(u.lastSeenAt)}</td>
+      <td class="muted" data-label="最後位置">${esc(u.lastPath || '—')}</td>
+      <td data-label="狀態">${u.blocked ? '<span class="badge badge-blocked">已封鎖</span>' : '<span class="badge badge-ok">正常</span>'}</td>
       <td>
         ${u.id === me?.uid
           ? '<span class="muted">（自己）</span>'
@@ -240,23 +240,23 @@ function renderAccounts() {
   }
   tbody.innerHTML = accounts.map((a) => `
     <tr class="${a.disabled ? 'row-blocked' : ''}" data-row="${esc(a.uid)}">
-      <td class="cell-id">
+      <td class="cell-id"><div class="cell-flex">
         <span>
           <b>${esc(a.displayName || '（無名稱）')}</b><br>
           <span class="muted">${esc(a.email)}</span>
         </span>
-      </td>
-      <td>${esc(a.providers.map((p) => PROVIDER_LABEL[p] || p).join('＋') || '—')}</td>
-      <td>${a.emailVerified ? '<span class="badge badge-ok">已驗證</span>' : '<span class="badge badge-warn" style="margin-left:0">未驗證</span>'}</td>
-      <td>${a.disabled ? '<span class="badge badge-blocked">已停用</span>' : '<span class="badge badge-ok">啟用</span>'}</td>
-      <td>${fmt(a.lastLoginAt)}</td>
-      <td class="actions">
+      </div></td>
+      <td data-label="登入方式">${esc(a.providers.map((p) => PROVIDER_LABEL[p] || p).join('＋') || '—')}</td>
+      <td data-label="email 驗證">${a.emailVerified ? '<span class="badge badge-ok">已驗證</span>' : '<span class="badge badge-warn" style="margin-left:0">未驗證</span>'}</td>
+      <td data-label="狀態">${a.disabled ? '<span class="badge badge-blocked">已停用</span>' : '<span class="badge badge-ok">啟用</span>'}</td>
+      <td class="nowrap" data-label="最後登入">${fmt(a.lastLoginAt)}</td>
+      <td class="actions"><div class="actions-flex">
         <button class="btn-small" data-pw="${esc(a.uid)}">設定密碼</button>
         ${a.uid === me?.uid
           ? '<span class="muted">（自己）</span>'
           : `<button class="btn-small ${a.disabled ? '' : 'btn-danger'}" data-toggle="${esc(a.uid)}" data-disabled="${a.disabled ? '1' : ''}">${a.disabled ? '啟用' : '停用'}</button>
              <button class="btn-small btn-danger" data-del="${esc(a.uid)}">刪除</button>`}
-      </td>
+      </div></td>
     </tr>`).join('');
 
   tbody.querySelectorAll('button[data-pw]').forEach((btn) => {

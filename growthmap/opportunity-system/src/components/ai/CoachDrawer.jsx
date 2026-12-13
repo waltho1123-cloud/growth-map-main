@@ -49,12 +49,12 @@ export default function CoachDrawer() {
     <div className="fixed inset-0 z-50">
       <button type="button" tabIndex={-1} aria-label="關閉 AI 教練" className="absolute inset-0 bg-black/20 cursor-default" onClick={toggleCoach} />
       <div className="absolute inset-y-0 right-0 w-full max-w-md bg-white shadow-xl flex flex-col animate-slide-in">
-        <div className="glass-header px-4 py-3 flex items-center justify-between shrink-0">
+        <div className="glass-header px-4 py-3 flex items-center justify-between gap-3 shrink-0">
           <div>
             <h3 className="font-bold text-gray-800">AI 教練</h3>
             <p className="text-xs text-gray-400">方法論引導，不代為決策（鐵則 4）</p>
           </div>
-          <button onClick={toggleCoach} className="text-gray-400 hover:text-gray-700" aria-label="關閉">
+          <button onClick={toggleCoach} className="shrink-0 -m-2 p-2 text-gray-400 hover:text-gray-700" aria-label="關閉">
             <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -68,7 +68,7 @@ export default function CoachDrawer() {
           {messages.map((m, i) => (
             <div key={i} className={m.role === 'user' ? 'text-right' : ''}>
               <span
-                className={`inline-block px-3 py-2 rounded-lg text-sm whitespace-pre-wrap max-w-[85%] text-left ${
+                className={`inline-block px-3 py-2 rounded-lg text-sm whitespace-pre-wrap break-words [overflow-wrap:anywhere] max-w-[85%] text-left ${
                   m.role === 'user' ? 'bg-emerald-600 text-white' : 'bg-gray-100 text-gray-800'
                 }`}
               >

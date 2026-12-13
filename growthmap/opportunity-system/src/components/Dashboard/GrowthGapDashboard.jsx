@@ -66,7 +66,7 @@ export default function GrowthGapDashboard() {
         <button
           onClick={handleSync}
           disabled={syncing}
-          className={`shrink-0 text-xs font-medium px-3 py-1.5 rounded-lg border border-emerald-300 text-emerald-700 hover:bg-emerald-50 transition-colors ${syncing ? 'opacity-60 cursor-wait' : ''}`}
+          className={`shrink-0 text-xs font-medium px-3 py-1.5 max-lg:py-2.5 rounded-lg border border-emerald-300 text-emerald-700 hover:bg-emerald-50 transition-colors ${syncing ? 'opacity-60 cursor-wait' : ''}`}
         >
           {syncing ? '同步中…' : snap ? '重新同步第二堂' : '從第二堂同步'}
         </button>

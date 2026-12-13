@@ -274,7 +274,7 @@ function PlayCard({ play, ctx, project, opportunities, onRemoveSource, onDissolv
             <span key={o.id} className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-1 text-xs text-indigo-800">
               {o.opportunityName}
               {ctx.editable && (
-                <button type="button" className="text-indigo-300 hover:text-red-600" onClick={() => onRemoveSource(o.id)}>✕</button>
+                <button type="button" aria-label="移除來源機會" className="text-indigo-300 hover:text-red-600 max-xl:-my-2 max-xl:-mr-2 max-xl:grid max-xl:h-9 max-xl:w-9 max-xl:shrink-0 max-xl:place-items-center" onClick={() => onRemoveSource(o.id)}>✕</button>
               )}
             </span>
           ))}

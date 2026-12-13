@@ -67,6 +67,7 @@ export function injectAuthStyles() {
     .gbp-verify-btn { border: 1px solid #f59e0b; background: #fff; color: #92400e; border-radius: 9999px;
       padding: 3px 10px; font-size: 12px; cursor: pointer; font-family: inherit; }
     .gbp-verify-btn:disabled { opacity: .6; cursor: default; }
+    @media (max-width: 1023px), (pointer: coarse) { .gbp-verify-btn { min-height: 36px; padding: 6px 14px; } }
     .gbp-verify-msg { margin: 0; color: #475569; }
   `;
   document.head.appendChild(style);

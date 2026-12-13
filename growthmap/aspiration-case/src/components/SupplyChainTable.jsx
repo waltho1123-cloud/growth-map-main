@@ -31,7 +31,7 @@ export default function SupplyChainTable({ data, categories, activeCategories, o
                 : ''
             }`}
           >
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 mb-3">
               <h4 className="text-sm font-semibold text-gray-700">
                 {CATEGORY_LABELS[item.categoryId]}
               </h4>
@@ -48,12 +48,12 @@ export default function SupplyChainTable({ data, categories, activeCategories, o
             {/* 瓶頸 Checkboxes */}
             <div className="flex flex-wrap gap-4 mb-3">
               {Object.entries(BOTTLENECK_LABELS).map(([key, label]) => (
-                <label key={key} className="flex items-center gap-1.5 text-sm text-gray-600 cursor-pointer">
+                <label key={key} className="flex items-center gap-1.5 max-lg:gap-2 text-sm text-gray-600 cursor-pointer max-lg:min-h-9">
                   <input
                     type="checkbox"
                     checked={item.bottlenecks[key]}
                     onChange={(e) => onChange(idx, key, e.target.checked)}
-                    className="w-4 h-4 rounded border-gray-300/60 text-brand-blue focus:ring-brand-blue-light/40"
+                    className="w-4 h-4 max-lg:w-5 max-lg:h-5 rounded border-gray-300/60 text-brand-blue focus:ring-brand-blue-light/40"
                   />
                   {label}
                 </label>

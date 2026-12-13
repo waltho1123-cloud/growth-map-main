@@ -2,7 +2,7 @@
    刻意同時輸出元件、tone 常數與 useDraft hook；不依賴 fast refresh 邊界 */
 // 小型共用 UI 元件（PRD 7.4 共用元件庫的輕量落地）
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 // 狀態色 tone → Tailwind class（PRD 7.2.2 狀態色）
 export const TONE = {
@@ -78,7 +78,7 @@ export function Btn({ children, onClick, kind = 'default', disabled, title, clas
   };
   return (
     <button type={type} title={title} disabled={disabled} onClick={onClick}
-      className={`max-xl:whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed ${styles[kind]} ${className}`}>
+      className={`max-xl:min-h-9 max-xl:whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed ${styles[kind]} ${className}`}>
       {children}
     </button>
   );
@@ -106,6 +106,27 @@ export function useDraft(value, commit) {
       if (ext !== committed) commit(committed);
     },
   };
+}
+
+// 浮層的 Escape 關閉（全域抽屜用；active 為 false 時不掛監聽）。三種情況不關：
+// 輸入法選字中（Esc 是取消選字）；上面還疊著 Modal（先處理上層）；
+// 焦點在輸入欄位——第一下 Esc 只離開欄位，再按一下才關，打字時不會誤關。
+export function useEscapeClose(active, onClose) {
+  useEffect(() => {
+    if (!active) return undefined;
+    const onKey = (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
+      if (document.querySelector('[data-modal]')) return;
+      const el = document.activeElement;
+      if (el instanceof HTMLElement && el.matches('input, textarea, select, [contenteditable="true"]')) {
+        el.blur();
+        return;
+      }
+      onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [active, onClose]);
 }
 
 export function TextInput({ value, onCommit, disabled, placeholder, className = '', type = 'text', ariaLabel }) {
@@ -155,7 +176,7 @@ export function ListEditor({ items, onCommit, disabled, placeholder = '新增一
           <span className="flex-1 text-sm leading-relaxed text-slate-800">{item}</span>
           {renderBadge?.(item)}
           {!disabled && (
-            <button type="button" className="text-xs text-slate-500 hover:text-red-600"
+            <button type="button" aria-label="移除" className="text-xs text-slate-500 hover:text-red-600 max-xl:-my-1.5 max-xl:grid max-xl:h-9 max-xl:w-9 max-xl:shrink-0 max-xl:place-items-center"
               onClick={() => onCommit(list.filter((_, j) => j !== i))}>✕</button>
           )}
         </div>
@@ -175,11 +196,11 @@ export function ListEditor({ items, onCommit, disabled, placeholder = '新增一
 export function Modal({ open, title, onClose, children, wide = false }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.(); }}>
+    <div data-modal className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.(); }}>
       <div className={`max-h-[85vh] w-full ${wide ? 'max-w-3xl' : 'max-w-lg'} overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl`}>
-        <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-base font-semibold text-slate-900">{title}</h3>
-          <button type="button" onClick={onClose} className="text-slate-500 hover:text-slate-700">✕</button>
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h3 className="min-w-0 break-words text-base font-semibold text-slate-900">{title}</h3>
+          <button type="button" onClick={onClose} aria-label="關閉" className="-mr-2 grid h-9 w-9 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700">✕</button>
         </div>
         {children}
       </div>

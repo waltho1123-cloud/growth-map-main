@@ -262,7 +262,7 @@ export default function P06Workshop({ ctx, n }) {
             <div className="mb-1 text-xs font-semibold text-slate-500">本段決議{current?.needsResolution ? '（此段需取得共識）' : ''}</div>
             {(ws.resolutions?.[current?.key] || []).map((r, i) => (
               <div key={i} className="mb-1 rounded bg-emerald-50 px-2 py-1 text-sm text-emerald-900">
-                {i + 1}. {r.text} <span className="text-[10px] text-emerald-700">{r.by}・{fmtTime(r.at)}</span>
+                {i + 1}. {r.text} <span className="text-[11px] text-emerald-700">{r.by}・{fmtTime(r.at)}</span>
               </div>
             ))}
             {ctx.editable && ws.status === 'running' && (
@@ -355,7 +355,7 @@ export default function P06Workshop({ ctx, n }) {
                 <div key={op.id} className="flex items-start justify-between gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5">
                   <span className="text-sm leading-relaxed text-slate-700">{op.text}</span>
                   <button type="button" onClick={() => toggleLike(op)}
-                    className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${op.likes?.[ctx.user.uid] ? 'bg-indigo-600 text-white' : 'bg-white text-slate-500 hover:bg-slate-200'}`}>
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-xs max-xl:min-h-9 max-xl:px-3 ${op.likes?.[ctx.user.uid] ? 'bg-indigo-600 text-white' : 'bg-white text-slate-500 hover:bg-slate-200'}`}>
                     👍 {Object.keys(op.likes || {}).length}
                   </button>
                 </div>

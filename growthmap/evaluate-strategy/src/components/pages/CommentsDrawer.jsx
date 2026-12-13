@@ -3,7 +3,7 @@ import { useProjectStore } from '../../store/useProjectStore';
 import { useUiStore } from '../../store/useUiStore';
 import { addSubDoc, updateSubDoc, deleteSubDoc } from '../../lib/db';
 import { fmtTime } from '../../lib/format';
-import { Btn, Chip, TextArea } from '../common/ui';
+import { Btn, Chip, TextArea, useEscapeClose } from '../common/ui';
 
 // 評論抽屜（FR-11-04）：唯一開放 coach 寫入的協作面（PRD §7.7 唯讀＋評論）。
 // targetRef 可定位到機會/方案/財務儲存格；全域開啟時為專案級評論。
@@ -15,6 +15,8 @@ export default function CommentsDrawer({ ctx }) {
   const [text, setText] = useState('');
   const [showResolved, setShowResolved] = useState(false);
   const [error, setError] = useState('');
+
+  useEscapeClose(drawer?.type === 'comments', close);
 
   if (!drawer || drawer.type !== 'comments') return null;
 
@@ -62,7 +64,7 @@ export default function CommentsDrawer({ ctx }) {
               <input type="checkbox" checked={showResolved} onChange={(e) => setShowResolved(e.target.checked)} />
               含已解決
             </label>
-            <button type="button" onClick={close} className="text-slate-500 hover:text-slate-700">✕</button>
+            <button type="button" onClick={close} aria-label="關閉" className="-my-2 -mr-2 grid h-9 w-9 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700">✕</button>
           </div>
         </div>
 
@@ -73,7 +75,7 @@ export default function CommentsDrawer({ ctx }) {
               {c.targetLabel && <div className="mb-1 text-[11px] font-medium text-indigo-600">{c.targetLabel}</div>}
               <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800">{c.text}</p>
               <div className="mt-1.5 flex items-center gap-2">
-                <span className="text-[10px] text-slate-500">{c.authorName}・{fmtTime(c.createdAt)}</span>
+                <span className="text-[11px] text-slate-500">{c.authorName}・{fmtTime(c.createdAt)}</span>
                 {c.resolved && <Chip tone="idle">已解決</Chip>}
                 <span className="ml-auto flex gap-2">
                   {ctx.editable && (
@@ -98,7 +100,7 @@ export default function CommentsDrawer({ ctx }) {
             placeholder={drawer.ref ? '對這個項目留評論…' : '留一則專案級評論…'} />
           {error && <p className="mt-1 rounded bg-red-50 px-2 py-1 text-[11px] text-red-700">{error}</p>}
           <div className="mt-1.5 flex items-center justify-between">
-            <span className={`text-[10px] ${text.length > 2000 ? 'text-red-600' : 'text-slate-400'}`}>{text.length}/2000</span>
+            <span className={`text-[11px] ${text.length > 2000 ? 'text-red-600' : 'text-slate-400'}`}>{text.length}/2000</span>
             <Btn kind="primary" onClick={add}>送出評論</Btn>
           </div>
         </div>

@@ -13,7 +13,8 @@ export function AuthWidget() {
 
   if (!user) {
     return (
-      <div className="fixed top-4 right-4 z-50">
+      <div className="relative z-50 flex justify-end px-4 pt-3 xl:absolute xl:right-4 xl:top-4 xl:p-0">
+      <div className="relative">
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
@@ -63,11 +64,13 @@ export function AuthWidget() {
           </form>
         )}
       </div>
+      </div>
     );
   }
 
   return (
-    <div className="fixed top-4 right-4 z-50">
+    <div className="relative z-50 flex justify-end px-4 pt-3 xl:absolute xl:right-4 xl:top-4 xl:p-0">
+      <div className="relative">
       <button
         onClick={() => setOpen((v) => !v)}
         className="flex items-center gap-2 px-2 py-1 rounded-lg bg-white/80 backdrop-blur border border-gray-200 shadow-sm hover:bg-white transition"
@@ -122,6 +125,7 @@ export function AuthWidget() {
           </button>
         </div>
       )}
+      </div>
     </div>
   );
 }

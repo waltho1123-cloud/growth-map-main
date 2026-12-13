@@ -13,7 +13,7 @@ export function AuthWidget() {
 
   if (!user) {
     return (
-      <div className="fixed top-4 right-4 z-50">
+      <div className="absolute top-4 right-4 z-50 xl:fixed">
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
@@ -67,7 +67,7 @@ export function AuthWidget() {
   }
 
   return (
-    <div className="fixed top-4 right-4 z-50">
+    <div className="absolute top-4 right-4 z-50 xl:fixed">
       <button
         onClick={() => setOpen((v) => !v)}
         className="flex items-center gap-2 px-2 py-1 rounded-lg bg-white/80 backdrop-blur border border-gray-200 shadow-sm hover:bg-white transition"

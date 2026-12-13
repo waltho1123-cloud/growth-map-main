@@ -3,7 +3,7 @@ export default function SectionWrapper({ title, number, children }) {
     <section className="glass-card rounded-2xl overflow-hidden">
       <div className="bg-white/30 border-b border-white/40 px-6 py-3 flex items-center gap-3">
         {number && (
-          <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-brand-blue text-white text-xs font-bold">
+          <span className="inline-flex items-center justify-center w-7 h-7 shrink-0 rounded-full bg-brand-blue text-white text-xs font-bold">
             {number}
           </span>
         )}

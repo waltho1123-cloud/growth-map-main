@@ -19,8 +19,8 @@ export default function Step5Wicked() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
           <h2 className="text-2xl font-bold text-gray-800">棘手型挑戰</h2>
           <p className="text-sm text-gray-500 mt-1">
             辨識並記錄各賽道面臨的棘手型（Wicked）挑戰與指導原則。
@@ -28,7 +28,7 @@ export default function Step5Wicked() {
         </div>
         <button
           onClick={addWickedChallenge}
-          className="px-4 py-2 rounded-lg text-sm font-medium bg-[#00A651] text-white hover:bg-[#00A651]/90 transition-all flex items-center gap-2"
+          className="shrink-0 whitespace-nowrap px-4 py-2 rounded-lg text-sm font-medium bg-[#00A651] text-white hover:bg-[#00A651]/90 transition-all flex items-center gap-2"
         >
           <span className="text-lg leading-none">+</span>
           新增挑戰
@@ -52,7 +52,7 @@ export default function Step5Wicked() {
                 </h3>
                 <button
                   onClick={() => removeWickedChallenge(wc.id)}
-                  className="text-red-500 hover:text-red-600 text-sm transition-colors"
+                  className="-my-1.5 -mr-3 shrink-0 ml-4 px-3 py-2 min-h-9 rounded-md text-red-500 hover:text-red-600 text-sm transition-colors"
                 >
                   刪除
                 </button>

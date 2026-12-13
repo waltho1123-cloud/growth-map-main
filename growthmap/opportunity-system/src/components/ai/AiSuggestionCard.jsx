@@ -21,12 +21,12 @@ export default function AiSuggestionCard({ loading, error, confidence, title, ch
         <p className="text-sm text-red-500">{error}</p>
       ) : (
         <>
-          <div className="text-sm text-gray-700 space-y-1.5">{children}</div>
+          <div className="text-sm text-gray-700 space-y-1.5 break-words [overflow-wrap:anywhere]">{children}</div>
           <div className="flex gap-2 mt-3">
-            <button onClick={onAccept} className="text-xs font-medium px-3 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition-colors">
+            <button onClick={onAccept} className="text-xs font-medium px-3 py-1.5 max-md:px-4 max-md:py-2.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition-colors">
               採納
             </button>
-            <button onClick={onReject} className="text-xs font-medium px-3 py-1.5 rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50 transition-colors">
+            <button onClick={onReject} className="text-xs font-medium px-3 py-1.5 max-md:px-4 max-md:py-2.5 rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50 transition-colors">
               捨棄
             </button>
           </div>

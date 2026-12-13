@@ -3,7 +3,7 @@ import { useProjectStore } from '../../store/useProjectStore';
 import { useUiStore } from '../../store/useUiStore';
 import { addSubDoc, updateSubDoc, deleteSubDoc } from '../../lib/db';
 import { createAssumptionDoc } from '../../domain/model';
-import { Btn, Chip, TextArea, TextInput } from '../common/ui';
+import { Btn, Chip, TextArea, TextInput, useEscapeClose } from '../common/ui';
 
 const SOURCES = ['內部資料', '公開資料', '專家判斷', '相對倍數估算'];
 const STATUS_LABEL = { unverified: '未驗證', verifying: '驗證中', verified: '已驗證', refuted: '已推翻' };
@@ -20,6 +20,8 @@ export default function AssumptionsDrawer({ ctx }) {
   const [confidence, setConfidence] = useState('medium');
   const [evidenceFor, setEvidenceFor] = useState(null);
   const [evi, setEvi] = useState({ method: METHODS[0], sampleSize: '', date: '', conclusion: '' });
+
+  useEscapeClose(drawer?.type === 'assumptions', close);
 
   if (!drawer || drawer.type !== 'assumptions') return null;
 
@@ -60,7 +62,7 @@ export default function AssumptionsDrawer({ ctx }) {
               <button type="button" className="text-[11px] text-indigo-600 hover:underline"
                 onClick={() => useUiStore.getState().openAssumptions(null, '')}>看全部</button>
             )}
-            <button type="button" onClick={close} className="text-slate-500 hover:text-slate-700">✕</button>
+            <button type="button" onClick={close} aria-label="關閉" className="-my-2 -mr-2 grid h-9 w-9 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700">✕</button>
           </div>
         </div>
 
@@ -88,7 +90,7 @@ export default function AssumptionsDrawer({ ctx }) {
                 ) : (
                   <Chip tone={a.status === 'verified' ? 'ok' : a.status === 'refuted' ? 'fail' : 'idle'}>{STATUS_LABEL[a.status]}</Chip>
                 )}
-                <span className="ml-auto text-[10px] text-slate-500">{a.authorName}</span>
+                <span className="ml-auto text-[11px] text-slate-500">{a.authorName}</span>
               </div>
 
               {(a.evidence || []).length > 0 && (

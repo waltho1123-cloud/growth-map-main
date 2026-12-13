@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef, useState, useLayoutEffect } from 'react';
 import ReactEChartsCore from 'echarts-for-react/lib/core';
 import * as echarts from 'echarts/core';
 import { BarChart } from 'echarts/charts';
@@ -19,15 +19,60 @@ interface WaterfallChartProps {
   title?: string;
 }
 
+// 名稱預設只取路徑最後一段；同名（例如好幾個「銷量」）才往上帶一層、再不行就再往上，
+// 路徑完全相同時最後補 (2)(3) 序號。名稱不重複時結果與原本完全相同。
+function buildNames(drivers: DriverData[]): string[] {
+  const segs = drivers.map((d) => d.name.split(' → '));
+  const labelAt = (i: number, k: number) => {
+    const parts = segs[i];
+    const take = parts.slice(Math.max(0, parts.length - k));
+    return (take.join(' ') || drivers[i].name);
+  };
+  const depth = drivers.map(() => 1);
+  let names = drivers.map((_, i) => labelAt(i, 1));
+  for (let round = 0; round < 12; round += 1) {
+    const count = new Map<string, number>();
+    names.forEach((n) => count.set(n, (count.get(n) ?? 0) + 1));
+    let changed = false;
+    names.forEach((n, i) => {
+      if ((count.get(n) ?? 0) > 1 && depth[i] < segs[i].length) {
+        depth[i] += 1;
+        changed = true;
+      }
+    });
+    if (!changed) break;
+    names = drivers.map((_, i) => labelAt(i, depth[i]));
+  }
+  const seen = new Map<string, number>();
+  return names.map((n) => {
+    const c = (seen.get(n) ?? 0) + 1;
+    seen.set(n, c);
+    return c > 1 ? `${n} (${c})` : n;
+  });
+}
+
+// 每根長條佔的寬度低於此值（px）就改成橫向長條圖，名稱才能完整顯示、不互相重疊
+const MIN_COLUMN_PX = 64;
+
 export default function WaterfallChart({ drivers, mode, title }: WaterfallChartProps) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(1000);
+  useLayoutEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const measure = () => setWidth(el.clientWidth);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [drivers.length]);
+  const horizontal = drivers.length > 0 && (width - 32) / (drivers.length + 2) < MIN_COLUMN_PX;
+
   const option = useMemo(() => {
     const values = drivers.map((d) =>
       mode === 'historical' ? d.historicalContribution : d.futureAssumption
     );
-    const names = drivers.map((d) => {
-      const parts = d.name.split(' → ');
-      return parts[parts.length - 1] || d.name;
-    });
+    const names = buildNames(drivers);
 
     const total = values.reduce((s, v) => s + v, 0);
     const dense = values.length > 8;
@@ -65,6 +110,90 @@ export default function WaterfallChart({ drivers, mode, title }: WaterfallChartP
     } else {
       finalTransparent.push(total);
       finalBarData.push({ value: Math.abs(total), itemStyle: { color: '#EF4444' } });
+    }
+
+    if (horizontal) {
+      // 窄螢幕：橫向長條圖，類別（名稱）在左側、可換行，每根長條都有名稱
+      const labelW = Math.max(84, Math.min(140, Math.round((width - 32) * 0.36)));
+      return {
+        title: title ? {
+          text: title,
+          textStyle: { color: '#1b1f3b', fontSize: 15, fontWeight: 600 },
+          left: 'center',
+          top: 8,
+        } : undefined,
+        tooltip: {
+          trigger: 'axis',
+          axisPointer: { type: 'shadow' },
+          backgroundColor: 'rgba(255,255,255,0.9)',
+          borderColor: 'rgba(0,0,0,0.08)',
+          textStyle: { color: '#1b1f3b' },
+          confine: true,
+          formatter: (params: Array<{ name: string; dataIndex: number; seriesIndex: number }>) => {
+            const bar = params.find((p) => p.seriesIndex === 1);
+            if (!bar) return '';
+            const idx = bar.dataIndex;
+            if (idx === 0) return '起始基準: 0%';
+            if (idx === categories.length - 1) return `合計成長: ${total >= 0 ? '+' : ''}${total.toFixed(1)}%`;
+            const val = values[idx - 1];
+            return `${bar.name}: ${val >= 0 ? '+' : ''}${val.toFixed(1)}%`;
+          },
+        },
+        grid: { left: 4, right: 52, bottom: 8, top: title ? 44 : 12, containLabel: true },
+        xAxis: {
+          type: 'value' as const,
+          splitNumber: 3,
+          axisLabel: { color: '#6b7194', fontSize: 10, formatter: '{value}%', hideOverlap: true },
+          splitLine: { lineStyle: { color: 'rgba(0,0,0,0.06)' } },
+          axisLine: { lineStyle: { color: 'rgba(0,0,0,0.1)' } },
+        },
+        yAxis: {
+          type: 'category' as const,
+          inverse: true,
+          data: categories,
+          axisLabel: {
+            color: '#6b7194',
+            fontSize: 11,
+            interval: 0,
+            width: labelW,
+            overflow: 'break' as const,
+            lineHeight: 14,
+          },
+          axisTick: { show: false },
+          axisLine: { lineStyle: { color: 'rgba(0,0,0,0.1)' } },
+        },
+        series: [
+          {
+            name: '透明底座',
+            type: 'bar',
+            stack: 'waterfall',
+            itemStyle: { color: 'transparent' },
+            emphasis: { itemStyle: { color: 'transparent' } },
+            data: finalTransparent,
+          },
+          {
+            name: '增減',
+            type: 'bar',
+            stack: 'waterfall',
+            data: finalBarData,
+            label: {
+              show: true,
+              position: 'right' as const,
+              color: '#1b1f3b',
+              fontSize: 11,
+              fontWeight: 500,
+              formatter: (p: { dataIndex: number }) => {
+                const idx = p.dataIndex;
+                if (idx === 0) return '';
+                if (idx === categories.length - 1) return `${total >= 0 ? '+' : ''}${total.toFixed(1)}%`;
+                const val = values[idx - 1];
+                return `${val >= 0 ? '+' : ''}${val.toFixed(1)}%`;
+              },
+            },
+            barMaxWidth: 22,
+          },
+        ],
+      };
     }
 
     return {
@@ -154,7 +283,7 @@ export default function WaterfallChart({ drivers, mode, title }: WaterfallChartP
         },
       ],
     };
-  }, [drivers, mode, title]);
+  }, [drivers, mode, title, horizontal, width]);
 
   if (drivers.length === 0) {
     return (
@@ -164,12 +293,14 @@ export default function WaterfallChart({ drivers, mode, title }: WaterfallChartP
     );
   }
 
+  const height = horizontal ? Math.max(320, (drivers.length + 2) * 44 + (title ? 64 : 32)) : drivers.length > 8 ? 480 : 420;
+
   return (
-    <div className="glass-card rounded-xl p-4">
+    <div className="glass-card rounded-xl p-4" ref={wrapRef}>
       <ReactEChartsCore
         echarts={echarts}
         option={option}
-        style={{ height: drivers.length > 8 ? 480 : 420 }}
+        style={{ height }}
         notMerge={true}
       />
     </div>

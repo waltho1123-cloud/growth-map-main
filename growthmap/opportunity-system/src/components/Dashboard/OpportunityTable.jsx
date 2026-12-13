@@ -77,30 +77,31 @@ export default function OpportunityTable() {
 
   return (
     <>
-    <div className="overflow-x-auto">
-      <table className="min-w-full divide-y divide-gray-200/60">
-        <thead>
+    <div className="overflow-x-auto max-lg:overflow-x-clip">
+      <table className="min-w-full divide-y divide-gray-200/60 max-lg:block">
+        <thead className="max-lg:hidden">
           <tr className="bg-gray-50/80 text-gray-600">
-            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">BCG 工具 No.</th>
-            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">增長機會名稱</th>
-            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">狀態</th>
-            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">分數</th>
-            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">成長槓桿</th>
-            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">成長面向</th>
-            <th className="pdf-hide px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider w-48">操作</th>
+            <th className="px-3 xl:px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">BCG 工具 No.</th>
+            <th className="px-3 xl:px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">增長機會名稱</th>
+            <th className="px-3 xl:px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">狀態</th>
+            <th className="px-3 xl:px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">分數</th>
+            <th className="px-3 xl:px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">成長槓桿</th>
+            <th className="px-3 xl:px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">成長面向</th>
+            <th className="pdf-hide px-3 xl:px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider w-44 xl:w-48">操作</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-100/60">
+        <tbody className="divide-y divide-gray-100/60 max-lg:grid max-lg:grid-cols-1 md:max-lg:grid-cols-2 max-lg:gap-3 max-lg:divide-y-0 max-lg:p-3">
           {sorted.map((opp, idx) => {
             const status = effectiveStatus(opp);
             const shortlisted = status === OPPORTUNITY_STATUS.SHORTLISTED;
             return (
               <tr
                 key={opp.id}
-                className={`hover:bg-white/40 transition-colors ${idx % 2 === 0 ? 'bg-transparent' : 'bg-white/20'}`}
+                className={`hover:bg-white/40 transition-colors max-lg:flex max-lg:flex-wrap max-lg:items-center max-lg:gap-x-2 max-lg:gap-y-2 max-lg:rounded-xl max-lg:border max-lg:border-white/60 max-lg:bg-white/50 max-lg:p-3 ${idx % 2 === 0 ? 'bg-transparent' : 'bg-white/20'}`}
               >
-                <td className="px-4 py-3 text-sm">
-                  <div className="flex flex-wrap gap-1">
+                <td className="px-3 xl:px-4 py-3 text-sm max-lg:order-6 max-lg:basis-full max-lg:p-0">
+                  <div className="flex flex-wrap items-center gap-1">
+                    <span className="lg:hidden mr-1 text-xs text-gray-400">BCG 工具</span>
                     {opp.usedTools.length > 0
                       ? opp.usedTools.map((toolId) => {
                           const name = TOOL_NAME_BY_ID[toolId];
@@ -117,20 +118,21 @@ export default function OpportunityTable() {
                       : <span className="text-gray-300">—</span>}
                   </div>
                 </td>
-                <td className="px-4 py-3 text-sm font-medium text-gray-800">
+                <td className="px-3 xl:px-4 py-3 text-sm font-medium text-gray-800 break-words [overflow-wrap:anywhere] lg:min-w-[10rem] lg:max-w-[16rem] xl:max-w-[24rem] max-lg:order-1 max-lg:basis-full max-lg:p-0 max-lg:text-base">
                   {opp.opportunityName || <span className="text-gray-300 italic">未命名</span>}
                 </td>
-                <td className="px-4 py-3 text-sm">
-                  <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium ${STATUS_STYLE[status] || STATUS_STYLE.draft}`}>
+                <td className="px-3 xl:px-4 py-3 text-sm max-lg:order-2 max-lg:p-0">
+                  <span className={`inline-flex whitespace-nowrap px-2.5 py-0.5 rounded-full text-xs font-medium ${STATUS_STYLE[status] || STATUS_STYLE.draft}`}>
                     {OPPORTUNITY_STATUS_LABELS[status] || status}
                   </span>
                 </td>
-                <td className="px-4 py-3 text-sm font-semibold text-gray-700">
-                  {scoreOf(opp)}
+                <td className="px-3 xl:px-4 py-3 text-sm font-semibold text-gray-700 whitespace-nowrap max-lg:order-3 max-lg:p-0">
+                  <span className="lg:hidden mr-1 text-xs font-normal text-gray-400">分數</span>{scoreOf(opp)}
                 </td>
-                <td className="px-4 py-3 text-sm">
+                <td className="px-3 xl:px-4 py-3 text-sm max-lg:order-4 max-lg:p-0">
+                  <span className="lg:hidden mr-1 text-xs text-gray-400">成長槓桿</span>
                   {opp.template1.growthLever ? (
-                    <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                    <span className={`inline-flex whitespace-nowrap px-2.5 py-0.5 rounded-full text-xs font-medium ${
                       opp.template1.growthLever === GROWTH_LEVERS[0]
                         ? 'bg-blue-100/80 text-blue-800'
                         : opp.template1.growthLever === GROWTH_LEVERS[1]
@@ -143,18 +145,21 @@ export default function OpportunityTable() {
                     <span className="text-gray-300">—</span>
                   )}
                 </td>
-                <td className="px-4 py-3 text-sm text-gray-600">
+                <td className="px-3 xl:px-4 py-3 text-sm text-gray-600 whitespace-nowrap max-lg:order-5 max-lg:p-0">
+                  <span className="lg:hidden mr-1 text-xs text-gray-400">成長面向</span>
                   {opp.template1.growthDimension || <span className="text-gray-300">—</span>}
                 </td>
-                <td className="pdf-hide px-4 py-3 text-center whitespace-nowrap">
+                <td className="pdf-hide px-3 xl:px-4 py-3 text-center whitespace-nowrap max-lg:order-7 max-lg:basis-full max-lg:p-0 max-lg:text-left">
+                  <div className="flex items-center justify-center gap-2 max-lg:justify-start">
                   <button
                     onClick={() => handleShortlist(opp)}
-                    className={`mr-3 text-sm font-medium ${shortlisted ? 'text-amber-500 hover:text-amber-700' : 'text-emerald-600 hover:text-emerald-800'}`}
+                    className={`rounded-md px-2 py-1.5 text-sm font-medium max-lg:min-h-[40px] max-lg:min-w-[56px] max-lg:border max-lg:border-gray-200 max-lg:bg-white/60 max-lg:px-4 ${shortlisted ? 'text-amber-500 hover:text-amber-700' : 'text-emerald-600 hover:text-emerald-800'}`}
                   >
                     {shortlisted ? '移出' : '納入'}
                   </button>
-                  <button onClick={() => handleEdit(opp.id)} className="text-gray-600 hover:text-gray-900 mr-3 text-sm font-medium">編輯</button>
-                  <button onClick={() => handleDelete(opp.id)} className="text-red-400 hover:text-red-600 text-sm font-medium">刪除</button>
+                  <button onClick={() => handleEdit(opp.id)} className="rounded-md px-2 py-1.5 text-gray-600 hover:text-gray-900 text-sm font-medium max-lg:min-h-[40px] max-lg:min-w-[56px] max-lg:border max-lg:border-gray-200 max-lg:bg-white/60 max-lg:px-4">編輯</button>
+                  <button onClick={() => handleDelete(opp.id)} className="rounded-md px-2 py-1.5 text-red-400 hover:text-red-600 text-sm font-medium lg:ml-1 max-lg:ml-auto max-lg:min-h-[40px] max-lg:min-w-[56px] max-lg:border max-lg:border-red-200 max-lg:bg-white/60 max-lg:px-4">刪除</button>
+                  </div>
                 </td>
               </tr>
             );

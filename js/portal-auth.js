@@ -51,6 +51,27 @@ style.textContent = `
     border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px; box-shadow: 0 8px 24px rgba(15,23,42,.12);
     font-family: 'Noto Sans TC', 'Inter', system-ui, sans-serif; }
   .gbp-auth-panel h3 { margin: 0 0 10px; font-size: 14px; font-weight: 700; color: #0f172a; }
+  /* 登入面板在矮螢幕（橫向手機）不超出視窗：限高並在內部捲動 */
+  .gbp-auth-panel { max-width: calc(100vw - 32px); max-height: calc(100vh - 76px); max-height: calc(100dvh - 76px);
+    overflow-y: auto; box-sizing: border-box; }
+  /* 平板／手機：膠囊的文字按鈕放大觸控範圍（原 12px 無 padding，約 17px 高） */
+  @media (max-width: 1023px), (pointer: coarse) {
+    .gbp-auth-link, .gbp-auth-admin, .gbp-auth-warn { display: inline-flex; align-items: center;
+      min-height: 36px; padding: 0 8px; }
+    .gbp-auth-btn { min-height: 36px; }
+    .gbp-auth-panel { top: 64px; }
+  }
+  /* 手機：膠囊限制在螢幕內——名稱可縮、按鈕不換行不被擠壓，放不下就換行成第二列 */
+  @media (max-width: 520px) {
+    .gbp-auth { left: 8px; right: 8px; top: 8px; justify-content: flex-end; }
+    .gbp-auth-pill { max-width: 100%; min-width: 0; flex-wrap: wrap; row-gap: 0; border-radius: 22px; }
+    .gbp-auth-pill img, .gbp-auth-fallback { flex-shrink: 0; }
+    .gbp-auth-name { flex: 0 1 auto; min-width: 0; max-width: 9em; }
+    .gbp-auth-link, .gbp-auth-admin, .gbp-auth-warn { flex-shrink: 0; white-space: nowrap; }
+    .gbp-auth-panel { top: 60px; right: 8px; }
+    /* 已登入時膠囊可能換成兩列（約 82px 高）：頁面頂部多讓位，膠囊不蓋住頁首圖示 */
+    .gbp-signed-in .portal { padding-top: 100px; }
+  }
 `;
 document.head.appendChild(style);
 
@@ -59,6 +80,14 @@ root.className = 'gbp-auth';
 document.body.appendChild(root);
 
 let panel = null;
+// 面板接在膠囊正下方：膠囊在手機上可能換成兩列，樣式表裡固定的 top 會蓋住第二列的按鈕
+function placePanel() {
+  if (!panel) return;
+  const top = Math.round(root.getBoundingClientRect().bottom) + 8;
+  panel.style.top = `${top}px`;
+  panel.style.maxHeight = `calc(100dvh - ${top + 16}px)`;
+}
+window.addEventListener('resize', placePanel);
 function closePanel() {
   panel?.remove();
   panel = null;
@@ -71,6 +100,7 @@ function openPanel(title, content) {
   h.textContent = title;
   panel.append(h, content);
   document.body.appendChild(panel);
+  placePanel();
   panel.querySelector('input')?.focus();
 }
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePanel(); });
@@ -81,6 +111,7 @@ document.addEventListener('click', (e) => {
 function render(user) {
   root.replaceChildren();
   closePanel();
+  document.body.classList.toggle('gbp-signed-in', !!user);
   if (!user) {
     const btn = document.createElement('button');
     btn.className = 'gbp-auth-btn';

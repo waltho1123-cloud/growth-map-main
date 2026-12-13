@@ -124,7 +124,7 @@ export default function HandoffPanel() {
             </div>
           )}
         </div>
-        <p className="text-xs text-gray-400">PDF 輸出可於長清單首頁的「匯出為 PDF」取得。</p>
+        <p className="text-xs text-gray-400">簡報與報告 PDF 可於長清單首頁的「匯出」選單取得；畫面快照則按頁面底部的「匯出長清單 PDF」。</p>
       </main>
     </div>
   );

@@ -3,6 +3,7 @@ import CompanyBasics from './components/CompanyBasics'
 import AnsoffTable from './components/AnsoffTable'
 import MarketLayersPanel from './components/MarketLayersPanel'
 import { SHARE_THRESHOLD, somConsistency } from './lib/marketLayers'
+import { calcCAGR, sumRevenue, countLowShare } from './lib/metrics'
 import TsrPanel from './components/TsrPanel'
 import FinalDecisionPanel from './components/FinalDecisionPanel'
 import SupplyChainTable from './components/SupplyChainTable'
@@ -12,11 +13,6 @@ const ExportButton = lazy(() => import('./components/ExportButton'))
 import { AuthWidget } from './components/AuthWidget'
 import { CloudSyncBootstrap } from './lib/cloud/CloudSyncBootstrap'
 import { useAspirationStore } from './store/useAspirationStore'
-
-function calcCAGR(start, end, years = 3) {
-  if (!start || start <= 0 || !end || end <= 0) return 0
-  return (Math.pow(end / start, 1 / years) - 1) * 100
-}
 
 export default function App() {
   useEffect(() => { document.getElementById('app-skeleton')?.remove() }, [])
@@ -42,13 +38,13 @@ export default function App() {
   )
 
   const partASubtotal = useMemo(
-    () => partA.reduce((sum, row) => sum + row.revenue2028, 0),
+    () => sumRevenue(partA),
     [partA]
   )
 
   // 講義 p31–32：每條賽道在可見未來要能達 20% 以上市佔率
   const lowShareCount = useMemo(
-    () => partA.filter((r) => r.marketShare2028 > 0 && r.marketShare2028 < SHARE_THRESHOLD).length,
+    () => countLowShare(partA),
     [partA]
   )
 

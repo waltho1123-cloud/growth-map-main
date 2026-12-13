@@ -1,0 +1,21 @@
+{
+  "name": "@growthmap/deck",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "共用簡報套件：投影片規格 → 固定 1280×720 DOM → 簡報 PDF 與可編輯 PPTX（四個單元共用）",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "scripts": {
+    "test": "node --test",
+    "dev": "vite dev --port 5210 --strictPort"
+  },
+  "dependencies": {
+    "@growthmap/pdf": "*",
+    "pptxgenjs": "^4.0.1"
+  },
+  "peerDependencies": {
+    "html2canvas-pro": "^2",
+    "jspdf": "^4"
+  }
+}

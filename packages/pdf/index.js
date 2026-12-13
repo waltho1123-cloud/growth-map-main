@@ -1,5 +1,6 @@
 // @growthmap/pdf — 共用的「DOM 區塊 → PDF」匯出管線（aspiration／momentum／evaluate-strategy 使用）。
-// 兩支匯出：captureElementToPdf（一個長區塊切成多頁 A4）、captureSlidesToPdf（一張投影片一頁，檔尾）。
+// 三支匯出：captureElementToPdf（一個長區塊切成多頁 A4）、captureElementsToPdf（多個區塊接成一份 A4 報告）、
+// captureSlidesToPdf（一張投影片一頁，檔尾）。
 //
 // 歷史：兩單元的 ExportButton 各自複製演化（momentum 版是超集：placeholder 呈現、
 // echarts canvas 換圖、橫向偵測、尾頁防空白）。本包收斂為單一實作，差異以選項表達；
@@ -8,7 +9,25 @@
 // 管線：表單元素換成可完整換行的 div（input 會截斷超寬文字）→ echarts canvas 轉 <img>
 // → html2canvas-pro 截圖 → jsPDF 多頁組裝。
 
-export async function captureElementToPdf(element, {
+// 匯出期間會把複本掛到 body、截圖、再移除，頁面高度與焦點可能暫時變動；結束（成功、失敗、取消）時
+// 一律把視窗與捲動容器的捲動位置還原到匯出前，使用者不會被丟回頁面頂端。
+function snapshotScroll() {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return () => {};
+  const se = document.scrollingElement;
+  const saved = { x: window.scrollX, y: window.scrollY, left: se ? se.scrollLeft : 0, top: se ? se.scrollTop : 0 };
+  return () => {
+    try {
+      if (window.scrollX !== saved.x || window.scrollY !== saved.y) window.scrollTo(saved.x, saved.y);
+      if (se && (se.scrollLeft !== saved.left || se.scrollTop !== saved.top)) { se.scrollLeft = saved.left; se.scrollTop = saved.top; }
+    } catch { /* 還原失敗不影響匯出結果 */ }
+  };
+}
+async function withScrollRestore(fn) {
+  const restore = snapshotScroll();
+  try { return await fn(); } finally { restore(); }
+}
+
+async function captureElementToPdfImpl(element, {
   fileName,
   orientation = 'auto',        // 'auto'（寬>高轉橫式）| 'p' | 'l'
   includePlaceholders = false, // 空欄位是否以 placeholder 文字（灰色）呈現
@@ -18,6 +37,92 @@ export async function captureElementToPdf(element, {
   const { default: html2canvas } = await import('html2canvas-pro');
   const { jsPDF } = await import('jspdf');
 
+  // ---- Phase 1–3：表單元素與圖表的前置處理＋截圖（renderElementToCanvas，與 captureElementsToPdf 共用）----
+  const canvas = await renderElementToCanvas(html2canvas, element, { includePlaceholders, scale });
+
+  // ---- Phase 4：多頁 PDF 組裝 ----
+  const isLandscape = orientation === 'auto' ? canvas.width > canvas.height : orientation === 'l';
+  const pdf = new jsPDF(isLandscape ? 'l' : 'p', 'mm', 'a4');
+  const pdfWidth = pdf.internal.pageSize.getWidth();
+  const pageHeight = pdf.internal.pageSize.getHeight();
+  const imgHeight = (canvas.height * pdfWidth) / canvas.width;
+  const imgData = canvas.toDataURL('image/png');
+
+  let position = 0;
+  while (position < imgHeight) {
+    if (position > 0) pdf.addPage();
+    pdf.addImage(imgData, 'PNG', 0, -position, pdfWidth, imgHeight);
+    position += pageHeight;
+    if (imgHeight - position < 5) break; // 剩不足 5mm 就不再開空白尾頁
+  }
+
+  pdf.save(fileName);
+}
+
+// 多個區塊接成一份 A4 PDF：每個元素各自從新的一頁開始，頁面方向逐元素決定（orientation 'auto' 時寬>高轉橫式）。
+//
+// 與 captureElementToPdf 的差別：那支是「一個長區塊切成多頁」，這支是「多個區塊依序接成一份報告」。
+// 每個元素的截圖與切頁規則和 captureElementToPdf 相同（表單元素換成 div、echarts canvas 換成 <img>、
+// windowWidth／擷取範圍的算法、尾端不足 5mm 不再開空白頁），所以單獨匯出與接進報告的頁面一致。
+// 呼叫端負責讓元素「有版面」（已掛在文件上、不是 display: none；可以放在畫面外）。
+//
+// - 一次只持有一張畫布，用完立刻釋放（iOS Safari 對畫布總面積有上限）。
+// - isCancelled 回傳 true（例如頁面已離開）就中止，不存檔。
+async function captureElementsToPdfImpl(elements, {
+  fileName,
+  orientation = 'auto',
+  includePlaceholders = false,
+  scale = 2,
+  onProgress,
+  isCancelled,
+} = {}) {
+  const targets = Array.from(elements || []).filter(Boolean);
+  if (targets.length === 0) return { pages: 0, cancelled: false };
+  const cancelled = () => Boolean(isCancelled?.());
+  const { default: html2canvas } = await import('html2canvas-pro');
+  const { jsPDF } = await import('jspdf');
+
+  let pdf = null;
+  let pages = 0;
+  for (let i = 0; i < targets.length; i += 1) {
+    if (cancelled()) return { pages, cancelled: true };
+    const canvas = await renderElementToCanvas(html2canvas, targets[i], { includePlaceholders, scale });
+    if (cancelled()) {
+      canvas.width = 0;
+      canvas.height = 0;
+      return { pages, cancelled: true };
+    }
+
+    const isLandscape = orientation === 'auto' ? canvas.width > canvas.height : orientation === 'l';
+    const pageOrientation = isLandscape ? 'l' : 'p';
+    if (!pdf) pdf = new jsPDF(pageOrientation, 'mm', 'a4');
+    else pdf.addPage('a4', pageOrientation);
+    const pdfWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    const imgHeight = (canvas.height * pdfWidth) / canvas.width;
+    const imgData = canvas.toDataURL('image/png');
+
+    let position = 0;
+    while (position < imgHeight) {
+      if (position > 0) pdf.addPage('a4', pageOrientation);
+      pdf.addImage(imgData, 'PNG', 0, -position, pdfWidth, imgHeight);
+      pages += 1;
+      position += pageHeight;
+      if (imgHeight - position < 5) break; // 剩不足 5mm 就不再開空白尾頁
+    }
+
+    canvas.width = 0;
+    canvas.height = 0;
+    onProgress?.(i + 1, targets.length);
+  }
+
+  if (cancelled()) return { pages, cancelled: true };
+  pdf.save(fileName);
+  return { pages, cancelled: false };
+}
+
+// 把單一元素截成一張畫布：captureElementToPdf 與 captureElementsToPdf 共用的前置處理＋截圖（唯一實作）。
+async function renderElementToCanvas(html2canvas, element, { includePlaceholders, scale }) {
   // ---- Phase 1：表單元素 → styled div（完整呈現與換行）----
   const restoreFns = [];
   const formEls = element.querySelectorAll('input, textarea, select');
@@ -87,7 +192,6 @@ export async function captureElementToPdf(element, {
 
   // ---- Phase 3：截圖 ----
   element.classList.add('pdf-exporting');
-  let canvas;
   try {
     // html2canvas 把文件複製到寬度＝windowWidth 的 iframe 裡排版，複本裡的 media query 依這個寬度判斷。
     // 目標元素常比視窗窄（側欄、外距、傳統捲軸），拿元素寬度當視窗寬度的話，複本會落到比畫面更窄的斷點：
@@ -111,7 +215,7 @@ export async function captureElementToPdf(element, {
         }
       },
     };
-    canvas = await html2canvas(element, options);
+    return await html2canvas(element, options);
   } finally {
     element.classList.remove('pdf-exporting');
     swappedNodes.forEach(({ canvas: c, img }) => {
@@ -120,24 +224,6 @@ export async function captureElementToPdf(element, {
     });
     restoreFns.forEach((fn) => fn());
   }
-
-  // ---- Phase 4：多頁 PDF 組裝 ----
-  const isLandscape = orientation === 'auto' ? canvas.width > canvas.height : orientation === 'l';
-  const pdf = new jsPDF(isLandscape ? 'l' : 'p', 'mm', 'a4');
-  const pdfWidth = pdf.internal.pageSize.getWidth();
-  const pageHeight = pdf.internal.pageSize.getHeight();
-  const imgHeight = (canvas.height * pdfWidth) / canvas.width;
-  const imgData = canvas.toDataURL('image/png');
-
-  let position = 0;
-  while (position < imgHeight) {
-    if (position > 0) pdf.addPage();
-    pdf.addImage(imgData, 'PNG', 0, -position, pdfWidth, imgHeight);
-    position += pageHeight;
-    if (imgHeight - position < 5) break; // 剩不足 5mm 就不再開空白尾頁
-  }
-
-  pdf.save(fileName);
 }
 
 // 一張投影片一頁的 PDF：每個元素各擷取成一張圖，放進與投影片同比例的頁面（預設 16:9）。
@@ -151,7 +237,7 @@ export async function captureElementToPdf(element, {
 // - 圖片用 JPEG（預設品質 0.92）而不是 PNG：jsPDF 會把 PNG 在 JS 裡解開再重新壓縮，33 張投影片實測
 //   光這一步就要 18 秒（整體 28 秒）；JPEG 是原樣嵌入，整體約 7 秒，檔案大小相近，2 倍取樣下文字看不出差別。
 // - isCancelled 回傳 true（例如頁面已離開）就中止，不存檔。
-export async function captureSlidesToPdf(elements, {
+async function captureSlidesToPdfImpl(elements, {
   fileName,
   width = 1280,
   height = 720,
@@ -198,3 +284,7 @@ export async function captureSlidesToPdf(elements, {
   pdf.save(fileName);
   return { pages: slides.length, cancelled: false };
 }
+
+export function captureElementToPdf(element, options) { return withScrollRestore(() => captureElementToPdfImpl(element, options)); }
+export function captureElementsToPdf(elements, options) { return withScrollRestore(() => captureElementsToPdfImpl(elements, options)); }
+export function captureSlidesToPdf(elements, options) { return withScrollRestore(() => captureSlidesToPdfImpl(elements, options)); }

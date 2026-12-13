@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import toast from 'react-hot-toast';
+import { ExportMenu } from '@growthmap/ui';
 import { useOpportunity } from '../../contexts/OpportunityContext';
 import ProgressBar from './ProgressBar';
 import OpportunityTable from './OpportunityTable';
@@ -6,6 +8,12 @@ import GrowthGapDashboard from './GrowthGapDashboard';
 import AiRankPanel from '../ai/AiRankPanel';
 import { useNav } from '../../contexts/NavContext';
 import { isShortlisted } from '../../utils/opportunityStatus';
+const EXPORT_ITEMS = [
+  { key: 'deck', label: '匯出簡報 PDF', hint: '16:9 投影片' },
+  { key: 'pptx', label: '匯出 PPTX', hint: '可編輯的簡報檔' },
+  { key: 'report', label: '匯出報告 PDF', hint: '完整逐項報告' },
+];
+
 export default function Dashboard() {
   const { state, dispatch } = useOpportunity();
   const { goToolLibrary, goCheck, goHandoff } = useNav();
@@ -13,6 +21,10 @@ export default function Dashboard() {
   const shortlistedCount = opportunities.filter(isShortlisted).length;
   const [exporting, setExporting] = useState(false);
   const [snapshotting, setSnapshotting] = useState(false);
+  // 簡報匯出進度（null＝閒置；{done,total} 進行中）。三個匯出動作與長清單 PDF 共用「同一時間只跑一個」。
+  const [deckProgress, setDeckProgress] = useState(null);
+  const exportLock = useRef(false);
+  const anyExporting = exporting || snapshotting || deckProgress != null;
 
   const handleAdd = () => dispatch({ type: 'ADD_OPPORTUNITY' });
 
@@ -91,6 +103,50 @@ export default function Dashboard() {
       setExporting(false);
     }
   };
+
+  // 簡報 PDF／PPTX：@growthmap/deck 與組版模組都在按下匯出才動態載入（不進首屏 bundle）
+  const handleDeckExport = async (kind) => {
+    setDeckProgress({ done: 0, total: 0 });
+    try {
+      const [{ buildOpportunityDeck }, deckLib] = await Promise.all([
+        import('../../utils/deckExport'),
+        import('@growthmap/deck'),
+      ]);
+      const deck = buildOpportunityDeck(state, { now: new Date() });
+      const errors = deckLib.validateDeck(deck);
+      if (errors.length > 0) throw new Error(`簡報規格不合法：${errors.join('；')}`);
+      const onProgress = (done, total) => setDeckProgress({ done, total });
+      const res = kind === 'pptx'
+        ? await deckLib.exportDeckPptx(deck, { onProgress })
+        : await deckLib.exportDeckPdf(deck, { onProgress });
+      if (res.warnings && res.warnings.length > 0) console.warn('[deck] 版面警告', JSON.stringify(res.warnings));
+      else console.debug(`[deck] ${kind} 匯出完成`, { slides: res.pages ?? res.slides, warnings: 0 });
+    } catch (e) {
+      console.error(e);
+      toast.error(kind === 'pptx' ? '匯出 PPTX 失敗，請重新整理後再試一次。' : '匯出簡報 PDF 失敗，請重新整理後再試一次。');
+    } finally {
+      setDeckProgress(null);
+    }
+  };
+
+  const handleMenuSelect = async (key) => {
+    if (exportLock.current) return;
+    if (key === 'report' && opportunities.length === 0) {
+      alert('請先建立至少一個增長機會再匯出。');
+      return;
+    }
+    exportLock.current = true;
+    try {
+      if (key === 'report') await handleExport();
+      else await handleDeckExport(key === 'pptx' ? 'pptx' : 'pdf');
+    } finally {
+      exportLock.current = false;
+    }
+  };
+
+  const deckBusyLabel = deckProgress
+    ? (deckProgress.total > 0 ? `簡報產生中 ${deckProgress.done}/${deckProgress.total}…` : '簡報產生中…')
+    : (exporting ? '匯出中，請稍候…' : (snapshotting ? '匯出中，請稍候…' : null));
 
   return (
     <div className="min-h-screen">
@@ -173,24 +229,24 @@ export default function Dashboard() {
             </svg>
             交付輸出
           </button>
-          <button
-            onClick={handleExport}
-            disabled={exporting}
-            className={`inline-flex items-center px-5 py-2.5 glass-card text-gray-700 font-semibold rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2 ${exporting ? 'opacity-70 cursor-wait' : 'hover:bg-white/70'}`}
-          >
-            {exporting ? (
-              <svg className="w-5 h-5 mr-2 animate-spin" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-              </svg>
-            ) : (
-              <svg className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <ExportMenu
+            label="匯出"
+            items={EXPORT_ITEMS}
+            onSelect={handleMenuSelect}
+            busyLabel={deckBusyLabel}
+            disabled={anyExporting}
+            align="start"
+            className="inline-flex"
+            buttonClassName="inline-flex items-center px-5 py-2.5 glass-card text-gray-700 font-semibold rounded-lg transition-colors hover:bg-white/70 focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2 disabled:opacity-70 disabled:cursor-wait"
+            menuClassName="rounded-xl border border-gray-200 bg-white p-1 shadow-lg"
+            itemClassName="rounded-lg px-3 py-2 text-left text-sm text-gray-800 hover:bg-gray-100 focus-visible:bg-gray-100 focus:outline-none"
+            icon={(
+              <svg className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                   d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
             )}
-            {exporting ? '匯出中，請稍候…' : '匯出作業為 PDF'}
-          </button>
+          />
         </div>
 
         {/* AI 排序建議（AI-04，人在迴路） */}
@@ -212,8 +268,8 @@ export default function Dashboard() {
         <div className="max-w-6xl mx-auto flex items-center justify-center">
           <button
             onClick={handleSnapshot}
-            disabled={snapshotting}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+            disabled={anyExporting}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all disabled:cursor-wait disabled:opacity-70 ${
               snapshotting
                 ? 'bg-[#00A651]/70 text-white cursor-wait'
                 : 'bg-[#00A651] text-white hover:bg-[#00A651]/90'
@@ -229,7 +285,7 @@ export default function Dashboard() {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
             )}
-            {snapshotting ? '匯出中，請稍候…' : '匯出為 PDF'}
+            {snapshotting ? '匯出中，請稍候…' : '匯出長清單 PDF'}
           </button>
         </div>
       </footer>

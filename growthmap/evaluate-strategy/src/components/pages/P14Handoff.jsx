@@ -1,21 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal, flushSync } from 'react-dom';
 import { useProjectStore } from '../../store/useProjectStore';
 import { useDerived } from '../../hooks/useDerived';
 import { setSubDoc, updateProject } from '../../lib/db';
 import { buildEvalHandoffSnapshot, SANITY_QUESTIONS, approxJsonBytes, FIRESTORE_DOC_SOFT_LIMIT } from '../../domain/model';
-import { buildDeckSlides } from '../../domain/deck';
 import { yearlyTotals } from '../../domain/sequencing';
 import { waterfallSegments } from '../../domain/rollup';
 import { derivePnl } from '../../domain/finance';
 import { captureElementToPdf } from '@growthmap/pdf';
 import { fmtAmount, fmtTime, yearLabels } from '../../lib/format';
 import { downloadJson } from '../../lib/download';
-import { exportDeckPdf } from '../../lib/deckExport';
 import { logEvent } from '../../lib/events';
 import { navigate } from '../../lib/useHashRoute';
 import { Section, Btn, Chip, Modal } from '../common/ui';
-import P14Deck from './P14Deck';
 
 // P-14 交付輸出：BCG 五步驟結構預覽 → 凍結不可變快照（handoffs 子集合）→ 簡報 PDF／報告 PDF／PPTX／JSON
 export default function P14Handoff({ ctx }) {
@@ -30,11 +26,10 @@ export default function P14Handoff({ ctx }) {
   // 進行中的匯出：null｜'pptx'｜'pdf'｜'deck'（同時間只跑一個；只有被按的那顆按鈕換文字）
   const [exporting, setExporting] = useState(null);
   const reportRef = useRef(null);
-  // 簡報 PDF：投影片只在匯出期間掛在畫面外（P14Deck），擷取完就卸載
-  const [deckSlides, setDeckSlides] = useState(null);
+  // 簡報（PDF／PPTX 共用同一份 Deck 規格）：@growthmap/deck 與組版模組按下匯出才動態載入
   const [deckDone, setDeckDone] = useState(0);
+  const [deckTotal, setDeckTotal] = useState(0);
   const [deckError, setDeckError] = useState('');
-  const deckRef = useRef(null);
   const mountedRef = useRef(true);
   useEffect(() => {
     mountedRef.current = true;
@@ -88,148 +83,46 @@ export default function P14Handoff({ ctx }) {
     }
   };
 
-  // 簡報 PDF（16:9，一張投影片一頁）：內容與上方預覽同一份資料，依 BCG 五步驟排序
-  const exportDeck = async () => {
+  // 簡報 PDF／PPTX（16:9）：內容與上方預覽同一份資料，依 BCG 五步驟排序；兩者共用同一份 Deck 規格
+  const exportDeck = async (kind) => {
     const version = handoffs[0]?.version;
     setDeckError('');
     setDeckDone(0);
+    setDeckTotal(0);
+    setExporting(kind);
     try {
-      const slides = buildDeckSlides({
+      const [{ buildDeckSlides }, deckPkg] = await Promise.all([
+        import('../../domain/deck'),
+        import('@growthmap/deck'),
+      ]);
+      const deck = buildDeckSlides({
         project, opportunities, plays, assumptions, rollup, totalsTable, checkRun, years, taxRate,
         versionLabel: version ? `v${version}` : '草稿',
       });
-      // flushSync：投影片要先出現在 DOM 上，下一行才擷取得到
-      flushSync(() => {
-        setExporting('deck');
-        setDeckSlides(slides);
-      });
-      await exportDeckPdf(deckRef.current, {
-        fileName: `評估策略簡報_${project.name}_${version ? `v${version}` : '草稿'}.pdf`,
-        onProgress: (done) => { if (mountedRef.current) setDeckDone(done); },
-        isCancelled: () => !mountedRef.current,
-      });
+      if (mountedRef.current) setDeckTotal(deck.slides.length);
+      const onProgress = (done, total) => {
+        if (!mountedRef.current) return;
+        setDeckDone(done);
+        setDeckTotal(total);
+      };
+      const result = kind === 'pptx'
+        ? await deckPkg.exportDeckPptx(deck, {
+          fileName: `${deck.meta.fileBase}.pptx`,
+          onProgress,
+        })
+        : await deckPkg.exportDeckPdf(deck, {
+          fileName: `${deck.meta.fileBase}.pdf`,
+          onProgress,
+          isCancelled: () => !mountedRef.current,
+        });
+      // 套件的縮字／截尾安全網有動作代表組版預算沒算好：留一筆紀錄方便追查
+      if (result?.warnings?.length) console.warn('[deck export] warnings', result.warnings);
     } catch (err) {
       // 失敗要讓使用者看得到，否則按鈕只是默默恢復原狀
       console.error('[deck export]', err);
-      if (mountedRef.current) setDeckError('簡報產生失敗，請重新整理頁面後再試一次。');
+      if (mountedRef.current) setDeckError(`${kind === 'pptx' ? 'PPTX' : '簡報'}產生失敗，請重新整理頁面後再試一次。`);
     } finally {
-      if (mountedRef.current) {
-        setDeckSlides(null);
-        setExporting(null);
-      }
-    }
-  };
-
-  // PPTX（PD-10：先求結構與欄位正確，精排另議）——依 BCG 五步驟模板順序
-  const exportPptx = async () => {
-    setExporting('pptx');
-    try {
-      const { default: PptxGen } = await import('pptxgenjs');
-      const pptx = new PptxGen();
-      pptx.defineLayout({ name: 'W16x9', width: 13.33, height: 7.5 });
-      pptx.layout = 'W16x9';
-      pptx.theme = { headFontFace: 'Microsoft JhengHei', bodyFontFace: 'Microsoft JhengHei' }; // 中文字型
-      const T = { x: 0.5, y: 1.1, w: 12.3, fontSize: 10, border: { pt: 0.5, color: 'CBD5E1' }, color: '1E293B' };
-      const addTitle = (slide, text) => slide.addText(text, { x: 0.5, y: 0.3, w: 12.3, h: 0.6, fontSize: 20, bold: true, color: '1E293B' });
-
-      const cover = pptx.addSlide();
-      cover.addText('評估策略 Evaluate', { x: 0.5, y: 2.4, w: 12.3, fontSize: 34, bold: true, align: 'center', color: '4338CA' });
-      cover.addText(project.name, { x: 0.5, y: 3.4, w: 12.3, fontSize: 20, align: 'center', color: '334155' });
-      cover.addText(
-        project.targetSnapshot
-          ? `Aspiration ${fmtAmount(project.targetSnapshot.aspiration)}｜Momentum ${fmtAmount(project.targetSnapshot.momentum)}｜Gap ${fmtAmount(project.targetSnapshot.growthGap)}｜疊加達成率 ${rollup.attainmentPct ?? '—'}%`
-          : '',
-        { x: 0.5, y: 4.2, w: 12.3, fontSize: 12, align: 'center', color: '64748B' }
-      );
-
-      const s1 = pptx.addSlide();
-      addTitle(s1, '步驟一｜新增長機會長清單');
-      s1.addTable([
-        ['No', '增長機會', '來源工具', 'TAM', '狀態'],
-        ...opportunities.map((o) => [String(o.no), o.opportunityName, (o.sourceToolNames || []).join('、'), o.tam ? fmtAmount(o.tam) : '—', o.excluded?.flag ? '保留池' : o.shortlist?.included ? '短名單' : '候選']),
-      ], T);
-
-      const s2 = pptx.addSlide();
-      addTitle(s2, '步驟二｜四維評估與優先排序');
-      s2.addTable([
-        ['機會點', '①規模', '②潛力', '③路徑', '④優勢', '總分', 'Y', 'X', '短名單'],
-        ...scored.map((o) => [
-          o.opportunityName,
-          ...['size', 'potential', 'path', 'rightToWin'].map((k) => String(o.lastAggregate?.perDim?.[k]?.mean ?? '—')),
-          String(o.lastAggregate?.total ?? '—'), String(o.lastAggregate?.axes?.y ?? ''), String(o.lastAggregate?.axes?.x ?? ''),
-          o.shortlist?.included ? '✓' : '',
-        ]),
-      ], T);
-
-      const s3 = pptx.addSlide();
-      addTitle(s3, '步驟三｜整合／延伸為策略方案');
-      s3.addTable([
-        ['策略方案', '形成方式', '來源機會', '一句話'],
-        ...plays.map((p) => [
-          p.name,
-          p.formation === 'merge' ? `整合（${(p.mergeCriteria || []).join('、')}）` : `延伸（${p.extendTheme}）`,
-          (p.sourceOppIds || []).map((id) => opportunities.find((o) => o.id === id)?.opportunityName).filter(Boolean).join('＋'),
-          p.oneLiner || '',
-        ]),
-      ], T);
-
-      for (const p of plays) {
-        const sp = pptx.addSlide();
-        const t3 = p.templates?.t3?.content || {};
-        const pnl = p.bizplan?.fin ? derivePnl(p.bizplan.fin, { taxRate }) : null;
-        addTitle(sp, `步驟四｜${p.name}（EBIT ${t3.ebitBand || '—'}｜CAGR ${t3.cagrBand || '—'}）`);
-        sp.addTable([
-          ['財務', ...yls],
-          ['營收', ...Array.from({ length: years }, (_, i) => fmtAmount(p.bizplan?.fin?.pnl?.revenue?.[i]))],
-          ['EBIT', ...Array.from({ length: years }, (_, i) => fmtAmount(pnl?.ebit?.[i]))],
-          ['CAPEX', ...Array.from({ length: years }, (_, i) => fmtAmount(p.bizplan?.fin?.capex?.[i]))],
-        ], { ...T, w: 6 });
-        sp.addText(
-          [
-            `成功因子：${(t3.successFactors || []).join('；') || '—'}`,
-            `核心能力：${(t3.coreCapabilities || []).join('；') || '—'}`,
-            `必要投資：${(t3.requiredInvestment || []).join('；') || '—'}`,
-            `可行性四問：${['resources', 'regulation', 'culture', 'time'].map((k) => ({ yes: '是', partial: '部分', no: '否' }[p.bizplan?.feasibility?.[k]?.answer] || '—')).join('／')}`,
-          ].join('\n'),
-          { x: 7, y: 1.1, w: 5.8, h: 5.5, fontSize: 10, color: '334155', valign: 'top' }
-        );
-      }
-
-      const s5 = pptx.addSlide();
-      addTitle(s5, '步驟五｜疊加效益與分年時序彙總');
-      s5.addText(
-        waterfallSegments(rollup).map((s) => `${s.label} ${fmtAmount(s.value)}`).join(' → ') + `｜目標 ${fmtAmount(rollup.aspiration)}（達成率 ${rollup.attainmentPct ?? '—'}%）`,
-        { x: 0.5, y: 1.0, w: 12.3, h: 0.5, fontSize: 11, color: '334155' }
-      );
-      s5.addTable([
-        ['項目', ...yls],
-        ...totalsTable.rows.map((r) => [
-          `${r.playName}（收/成/利/資）`,
-          ...Array.from({ length: years }, (_, i) => `${fmtAmount(r.revenue[i])}/${fmtAmount(r.cost[i])}/${fmtAmount(r.profit[i])}/${fmtAmount(r.capex[i])}`),
-        ]),
-        ['綜效（收入/成本）', ...Array.from({ length: years }, (_, i) => `${fmtAmount(totalsTable.synergyRevenue[i])}/${fmtAmount(totalsTable.synergyCost[i])}`)],
-        ['總計（收/成/利/資）', ...Array.from({ length: years }, (_, i) => `${fmtAmount(totalsTable.totals.revenue[i])}/${fmtAmount(totalsTable.totals.cost[i])}/${fmtAmount(totalsTable.totals.profit[i])}/${fmtAmount(totalsTable.totals.capex[i])}`)],
-      ], { ...T, y: 1.6 });
-
-      const s6 = pptx.addSlide();
-      addTitle(s6, '附錄｜Sanity Check・WHY/WHAT/HOW');
-      s6.addText(
-        [
-          ...SANITY_QUESTIONS.map((q, i) => {
-            const a = project.consensus?.sanity?.[i];
-            return `${i + 1}. ${q} — ${{ positive: '正面', neutral: '中性', negative: '負面', severe: '高度負面' }[a?.impact] || '未答'}${a?.note ? `（${a.note}）` : ''}`;
-          }),
-          '',
-          `WHY：${(project.consensus?.why || []).join('；') || '—'}`,
-          `WHAT：${(project.consensus?.what || []).join('；') || '—'}`,
-          `HOW：${(project.consensus?.how || []).join('；') || '—'}`,
-        ].join('\n'),
-        { x: 0.5, y: 1.1, w: 12.3, h: 5.8, fontSize: 10, color: '334155', valign: 'top' }
-      );
-
-      await pptx.writeFile({ fileName: `評估策略_${project.name}_v${handoffs[0]?.version || '草稿'}.pptx` });
-    } finally {
-      setExporting(null);
+      if (mountedRef.current) setExporting(null);
     }
   };
 
@@ -243,11 +136,13 @@ export default function P14Handoff({ ctx }) {
           </p>
         </div>
         <div className="flex max-xl:flex-wrap items-center gap-2">
-          <Btn onClick={exportDeck} disabled={Boolean(exporting)}>
-            {exporting === 'deck' ? `簡報產生中 ${deckDone}/${deckSlides?.length || 0}…` : '匯出簡報 PDF'}
+          <Btn onClick={() => exportDeck('deck')} disabled={Boolean(exporting)}>
+            {exporting === 'deck' ? `簡報產生中${deckTotal > 0 ? ` ${deckDone}/${deckTotal}` : ''}…` : '匯出簡報 PDF'}
           </Btn>
           <Btn onClick={exportPdf} disabled={Boolean(exporting)}>{exporting === 'pdf' ? '匯出中…' : '匯出報告 PDF'}</Btn>
-          <Btn onClick={exportPptx} disabled={Boolean(exporting)}>{exporting === 'pptx' ? '匯出中…' : '匯出 PPTX'}</Btn>
+          <Btn onClick={() => exportDeck('pptx')} disabled={Boolean(exporting)}>
+            {exporting === 'pptx' ? `匯出中${deckTotal > 0 ? ` ${deckDone}/${deckTotal}` : ''}…` : '匯出 PPTX'}
+          </Btn>
           <Btn onClick={() => downloadJson(
             `評估策略_${project.name}.json`,
             handoffs[0] || buildEvalHandoffSnapshot({ project, opportunities, plays, rollup, totalsTable, checkRun }, 0)
@@ -458,9 +353,6 @@ export default function P14Handoff({ ctx }) {
           短名單 {shortlist.length} 個 · 策略方案 {plays.length} 個 · 投影片估算 {plays.length * 3 + 1} + 固定頁 · 產出於 {fmtTime(Date.now())}
         </div>
       </div>
-
-      {/* 簡報 PDF 的投影片：匯出期間掛在 <body> 下、畫面之外 */}
-      {deckSlides && createPortal(<P14Deck ref={deckRef} slides={deckSlides} />, document.body)}
 
       {/* CFM-05 核定交付 */}
       <Modal open={confirming} title={`核定交付第五堂（v${nextVersion}）`} onClose={() => setConfirming(false)}>

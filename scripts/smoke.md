@@ -13,23 +13,28 @@ playwright-cli open "$B/opportunity-system/build/"
 playwright-cli eval "document.getElementById('app-skeleton') === null"
 playwright-cli console error
 
-# 2) aspiration：掛載＋匯出 PDF 實際觸發下載
+# 匯出鈕是「匯出 ▾」選單（@growthmap/ui 的 ExportMenu）：先點開選單，再點項目
+EXPORT='async (page, item) => { await page.getByRole("button", { name: "匯出", exact: true }).click(); const [d] = await Promise.all([page.waitForEvent("download", { timeout: 120000 }), page.getByRole("menuitem", { name: item }).click()]); return d.suggestedFilename(); }'
+
+# 2) aspiration：掛載＋報告 PDF 與簡報 PDF 實際觸發下載
 playwright-cli goto "$B/aspiration-case/dist/"
 playwright-cli eval "document.getElementById('root').children.length > 0"
-playwright-cli run-code "async page => { const [d] = await Promise.all([page.waitForEvent('download'), page.click('text=匯出為 PDF')]); return d.suggestedFilename(); }"
+playwright-cli run-code "async page => { const f = ${EXPORT}; return [await f(page, '匯出報告 PDF'), await f(page, '匯出簡報 PDF')]; }"
 
-# 3) momentum：skeleton 移除＋步驟切換＋匯出 PDF
+# 3) momentum：skeleton 移除＋步驟切換＋報告 PDF（Step 1～5）與 PPTX
 playwright-cli goto "$B/momentum-case/out/"
 playwright-cli eval "document.getElementById('app-loading') === null"
-playwright-cli click "text=營收拆解"
-playwright-cli run-code "async page => { const [d] = await Promise.all([page.waitForEvent('download'), page.click('text=匯出為 PDF')]); return d.suggestedFilename(); }"
+playwright-cli click 'text="營收拆解"'   # 加引號＝完整比對；不加會同時比到首頁卡片「Task 1：營收拆解樹」而失敗
+playwright-cli run-code "async page => { const f = ${EXPORT}; return [await f(page, '匯出報告 PDF'), await f(page, '匯出 PPTX')]; }"
 
 playwright-cli console error   # 每頁檢查一次
 playwright-cli close
 ```
 
 通過標準：三頁 skeleton 移除、console 零 error（**含 favicon——7e355f4 起全站有
-favicon.ico，404 即部署迴歸，不再是可忽略例外**）、兩個 PDF 下載事件回報正確檔名。
+favicon.ico，404 即部署迴歸，不再是可忽略例外**）、四個下載事件回報正確檔名
+（aspiration 的報告 PDF＋簡報 PDF、momentum 的 `Momentum_Case_報告.pdf`＋`Momentum_Case_簡報.pptx`）。
+簡報匯出會動態載入 `@growthmap/deck`、`pptxgenjs` 等 chunk——這一步同時在驗「新 chunk 在建置產物裡載得到」。
 
 另有結構性防復發：`npm run check:react`（禁止巢狀 React 副本）已納入 `npm run preflight`。
 

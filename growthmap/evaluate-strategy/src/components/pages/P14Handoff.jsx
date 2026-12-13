@@ -1,19 +1,23 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal, flushSync } from 'react-dom';
 import { useProjectStore } from '../../store/useProjectStore';
 import { useDerived } from '../../hooks/useDerived';
 import { setSubDoc, updateProject } from '../../lib/db';
 import { buildEvalHandoffSnapshot, SANITY_QUESTIONS, approxJsonBytes, FIRESTORE_DOC_SOFT_LIMIT } from '../../domain/model';
+import { buildDeckSlides } from '../../domain/deck';
 import { yearlyTotals } from '../../domain/sequencing';
 import { waterfallSegments } from '../../domain/rollup';
 import { derivePnl } from '../../domain/finance';
 import { captureElementToPdf } from '@growthmap/pdf';
 import { fmtAmount, fmtTime, yearLabels } from '../../lib/format';
 import { downloadJson } from '../../lib/download';
+import { exportDeckPdf } from '../../lib/deckExport';
 import { logEvent } from '../../lib/events';
 import { navigate } from '../../lib/useHashRoute';
 import { Section, Btn, Chip, Modal } from '../common/ui';
+import P14Deck from './P14Deck';
 
-// P-14 交付輸出：BCG 五步驟結構預覽 → 凍結不可變快照（handoffs 子集合）→ PDF/JSON
+// P-14 交付輸出：BCG 五步驟結構預覽 → 凍結不可變快照（handoffs 子集合）→ 簡報 PDF／報告 PDF／PPTX／JSON
 export default function P14Handoff({ ctx }) {
   const project = useProjectStore((s) => s.project);
   const opportunities = useProjectStore((s) => s.opportunities);
@@ -23,8 +27,19 @@ export default function P14Handoff({ ctx }) {
   const { checkRun, rollup, years, taxRate, synergies } = useDerived();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [exporting, setExporting] = useState(false);
+  // 進行中的匯出：null｜'pptx'｜'pdf'｜'deck'（同時間只跑一個；只有被按的那顆按鈕換文字）
+  const [exporting, setExporting] = useState(null);
   const reportRef = useRef(null);
+  // 簡報 PDF：投影片只在匯出期間掛在畫面外（P14Deck），擷取完就卸載
+  const [deckSlides, setDeckSlides] = useState(null);
+  const [deckDone, setDeckDone] = useState(0);
+  const [deckError, setDeckError] = useState('');
+  const deckRef = useRef(null);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
 
   const totalsTable = useMemo(() => yearlyTotals(plays, synergies, { years, taxRate }), [plays, synergies, years, taxRate]);
   const canDeliver = checkRun.canDeliver;
@@ -63,19 +78,51 @@ export default function P14Handoff({ ctx }) {
   };
 
   const exportPdf = async () => {
-    setExporting(true);
+    setExporting('pdf');
     try {
       await captureElementToPdf(reportRef.current, {
         fileName: `評估策略_${project.name}_v${handoffs[0]?.version || '草稿'}.pdf`,
       });
     } finally {
-      setExporting(false);
+      setExporting(null);
+    }
+  };
+
+  // 簡報 PDF（16:9，一張投影片一頁）：內容與上方預覽同一份資料，依 BCG 五步驟排序
+  const exportDeck = async () => {
+    const version = handoffs[0]?.version;
+    setDeckError('');
+    setDeckDone(0);
+    try {
+      const slides = buildDeckSlides({
+        project, opportunities, plays, assumptions, rollup, totalsTable, checkRun, years, taxRate,
+        versionLabel: version ? `v${version}` : '草稿',
+      });
+      // flushSync：投影片要先出現在 DOM 上，下一行才擷取得到
+      flushSync(() => {
+        setExporting('deck');
+        setDeckSlides(slides);
+      });
+      await exportDeckPdf(deckRef.current, {
+        fileName: `評估策略簡報_${project.name}_${version ? `v${version}` : '草稿'}.pdf`,
+        onProgress: (done) => { if (mountedRef.current) setDeckDone(done); },
+        isCancelled: () => !mountedRef.current,
+      });
+    } catch (err) {
+      // 失敗要讓使用者看得到，否則按鈕只是默默恢復原狀
+      console.error('[deck export]', err);
+      if (mountedRef.current) setDeckError('簡報產生失敗，請重新整理頁面後再試一次。');
+    } finally {
+      if (mountedRef.current) {
+        setDeckSlides(null);
+        setExporting(null);
+      }
     }
   };
 
   // PPTX（PD-10：先求結構與欄位正確，精排另議）——依 BCG 五步驟模板順序
   const exportPptx = async () => {
-    setExporting(true);
+    setExporting('pptx');
     try {
       const { default: PptxGen } = await import('pptxgenjs');
       const pptx = new PptxGen();
@@ -182,7 +229,7 @@ export default function P14Handoff({ ctx }) {
 
       await pptx.writeFile({ fileName: `評估策略_${project.name}_v${handoffs[0]?.version || '草稿'}.pptx` });
     } finally {
-      setExporting(false);
+      setExporting(null);
     }
   };
 
@@ -196,8 +243,11 @@ export default function P14Handoff({ ctx }) {
           </p>
         </div>
         <div className="flex max-xl:flex-wrap items-center gap-2">
-          <Btn onClick={exportPptx} disabled={exporting}>{exporting ? '匯出中…' : '匯出 PPTX'}</Btn>
-          <Btn onClick={exportPdf} disabled={exporting}>{exporting ? '匯出中…' : '匯出 PDF'}</Btn>
+          <Btn onClick={exportDeck} disabled={Boolean(exporting)}>
+            {exporting === 'deck' ? `簡報產生中 ${deckDone}/${deckSlides?.length || 0}…` : '匯出簡報 PDF'}
+          </Btn>
+          <Btn onClick={exportPdf} disabled={Boolean(exporting)}>{exporting === 'pdf' ? '匯出中…' : '匯出報告 PDF'}</Btn>
+          <Btn onClick={exportPptx} disabled={Boolean(exporting)}>{exporting === 'pptx' ? '匯出中…' : '匯出 PPTX'}</Btn>
           <Btn onClick={() => downloadJson(
             `評估策略_${project.name}.json`,
             handoffs[0] || buildEvalHandoffSnapshot({ project, opportunities, plays, rollup, totalsTable, checkRun }, 0)
@@ -212,6 +262,10 @@ export default function P14Handoff({ ctx }) {
           )}
         </div>
       </div>
+
+      {deckError && (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{deckError}</div>
+      )}
 
       {!canDeliver && (
         <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -404,6 +458,9 @@ export default function P14Handoff({ ctx }) {
           短名單 {shortlist.length} 個 · 策略方案 {plays.length} 個 · 投影片估算 {plays.length * 3 + 1} + 固定頁 · 產出於 {fmtTime(Date.now())}
         </div>
       </div>
+
+      {/* 簡報 PDF 的投影片：匯出期間掛在 <body> 下、畫面之外 */}
+      {deckSlides && createPortal(<P14Deck ref={deckRef} slides={deckSlides} />, document.body)}
 
       {/* CFM-05 核定交付 */}
       <Modal open={confirming} title={`核定交付第五堂（v${nextVersion}）`} onClose={() => setConfirming(false)}>

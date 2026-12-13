@@ -1,4 +1,5 @@
-// @growthmap/pdf — aspiration / momentum 共用的「DOM 區塊 → 多頁 PDF」匯出管線。
+// @growthmap/pdf — 共用的「DOM 區塊 → PDF」匯出管線（aspiration／momentum／evaluate-strategy 使用）。
+// 兩支匯出：captureElementToPdf（一個長區塊切成多頁 A4）、captureSlidesToPdf（一張投影片一頁，檔尾）。
 //
 // 歷史：兩單元的 ExportButton 各自複製演化（momentum 版是超集：placeholder 呈現、
 // echarts canvas 換圖、橫向偵測、尾頁防空白）。本包收斂為單一實作，差異以選項表達；
@@ -122,4 +123,63 @@ export async function captureElementToPdf(element, {
   }
 
   pdf.save(fileName);
+}
+
+// 一張投影片一頁的 PDF：每個元素各擷取成一張圖，放進與投影片同比例的頁面（預設 16:9）。
+//
+// 與 captureElementToPdf 的差別：那支是「一個長區塊切成多頁 A4」，這支是「多個固定尺寸的區塊各占一頁」。
+// 呼叫端負責把投影片排好版（固定 width×height 的元素、已掛在文件上、不是 display: none）。
+//
+// - scale 固定取樣倍率（預設 2），不跟裝置的 devicePixelRatio：手機常是 3，一張圖會變成兩倍多大。
+// - 擷取時只複製「目標投影片與它的祖先」，頁面上其餘內容與其他投影片略過——
+//   html2canvas 每擷取一次都會複製整份文件，投影片一多，不略過會慢上好幾倍。
+// - 圖片用 JPEG（預設品質 0.92）而不是 PNG：jsPDF 會把 PNG 在 JS 裡解開再重新壓縮，33 張投影片實測
+//   光這一步就要 18 秒（整體 28 秒）；JPEG 是原樣嵌入，整體約 7 秒，檔案大小相近，2 倍取樣下文字看不出差別。
+// - isCancelled 回傳 true（例如頁面已離開）就中止，不存檔。
+export async function captureSlidesToPdf(elements, {
+  fileName,
+  width = 1280,
+  height = 720,
+  scale = 2,
+  imageQuality = 0.92,
+  onProgress,
+  isCancelled,
+} = {}) {
+  const slides = Array.from(elements || []).filter(Boolean);
+  if (slides.length === 0) return { pages: 0, cancelled: false };
+  const cancelled = () => Boolean(isCancelled?.());
+  const { default: html2canvas } = await import('html2canvas-pro');
+  const { jsPDF } = await import('jspdf');
+
+  // CSS px → pt（96dpi → 72dpi）：1280×720 的投影片對應 960×540pt，即 13.33×7.5 吋的標準 16:9 頁面
+  const pageW = width * 0.75;
+  const pageH = height * 0.75;
+  const pdf = new jsPDF({ orientation: pageW >= pageH ? 'l' : 'p', unit: 'pt', format: [pageW, pageH], compress: true });
+
+  for (let i = 0; i < slides.length; i += 1) {
+    if (cancelled()) return { pages: i, cancelled: true };
+    const el = slides[i];
+    const canvas = await html2canvas(el, {
+      scale,
+      useCORS: true,
+      backgroundColor: '#ffffff',
+      width,
+      height,
+      logging: false,
+      ignoreElements: (node) => {
+        if (node === el || node.contains(el) || el.contains(node)) return false;
+        return node.parentElement === document.body || node.parentElement === el.parentElement;
+      },
+    });
+    if (i > 0) pdf.addPage([pageW, pageH], pageW >= pageH ? 'l' : 'p');
+    pdf.addImage(canvas.toDataURL('image/jpeg', imageQuality), 'JPEG', 0, 0, pageW, pageH, undefined, 'FAST');
+    // 用完立刻釋放畫布記憶體（iOS Safari 對畫布總面積有上限）
+    canvas.width = 0;
+    canvas.height = 0;
+    onProgress?.(i + 1, slides.length);
+  }
+
+  if (cancelled()) return { pages: slides.length, cancelled: true };
+  pdf.save(fileName);
+  return { pages: slides.length, cancelled: false };
 }

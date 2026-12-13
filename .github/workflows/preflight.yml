@@ -1,5 +1,5 @@
 # push／PR 時跑 root preflight（check:env → check:react → test → lint → build）與 firestore.rules 模擬器測試。
-# 部署仍是手動 zeabur deploy（刻意），CI 只擋壞版本進 GitHub。
+# 部署不在這裡：push main 後由 Coolify 自動建置並部署（見 CLAUDE.md「部署」）。
 name: preflight
 on:
   push:

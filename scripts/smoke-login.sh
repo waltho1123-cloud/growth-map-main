@@ -1,9 +1,9 @@
 #!/bin/zsh
 # 真帳號登入 e2e smoke（2026-09-09 起可自動化：登入已改 email／密碼，不再有 OAuth 擋 CDP 的問題）。
 # 帳密放 ~/.config/growthmap/smoke.env（chmod 600）：SMOKE_EMAIL、SMOKE_PASSWORD；不得進 repo／對話。
-# 用法：scripts/smoke-login.sh [base-url]（預設 staging）。驗：portal 登入成功 → 第四堂通過登入閘門 → 第三堂同步膠囊 → 登出。
+# 用法：scripts/smoke-login.sh [base-url]（預設正式站；2026-10-26 搬到 Coolify 後沒有 staging）。驗：portal 登入成功 → 第四堂通過登入閘門 → 第三堂同步膠囊 → 登出。
 set -u
-BASE=${1:-https://growthmap-staging.zeabur.app}
+BASE=${1:-https://growthmap.wiwiapps.com}
 ENVF=${SMOKE_ENV_FILE:-$HOME/.config/growthmap/smoke.env}
 [ -f "$ENVF" ] || { echo "缺少 $ENVF（需 SMOKE_EMAIL／SMOKE_PASSWORD）"; exit 2; }
 set -a; source "$ENVF"; set +a

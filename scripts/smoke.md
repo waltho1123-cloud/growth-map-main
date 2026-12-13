@@ -78,7 +78,7 @@ playwright-cli console error
 ## 真帳號登入 e2e（動到登入流程、@growthmap/firebase、js/auth-ui.js 時必跑）
 
 ```bash
-scripts/smoke-login.sh https://growthmap.wiwiapps.com   # 腳本內建預設值是舊的 Zeabur staging 網址，務必明確帶網址
+scripts/smoke-login.sh https://growthmap.wiwiapps.com   # 不帶網址時預設也是正式站（目前沒有 staging）
 ```
 
 需要 `~/.config/growthmap/smoke.env`（`SMOKE_EMAIL`／`SMOKE_PASSWORD`，chmod 600）。smoke 帳號
@@ -88,7 +88,7 @@ scripts/smoke-login.sh https://growthmap.wiwiapps.com   # 腳本內建預設值�
 ## 第四堂多人流程 UAT（動到 evalProjects 規則、邀請／加入、ProjectPicker／SettingsPage 時必跑）
 
 ```bash
-scripts/uat-evaluate-multiuser.sh https://growthmap.wiwiapps.com   # 同上，務必明確帶網址（內建預設值是舊的 Zeabur staging 網址）
+scripts/uat-evaluate-multiuser.sh https://growthmap.wiwiapps.com   # 同上，不帶網址時預設也是正式站
 ```
 
 兩個 smoke 帳號（`smoke.env` 的 SMOKE 與 SMOKE2）各開一個 Playwright session（`-s=uat-owner`／`-s=uat-member`）。

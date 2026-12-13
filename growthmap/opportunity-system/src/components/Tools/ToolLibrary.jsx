@@ -48,9 +48,11 @@ function ToolCard({ tool, enabled, status, onToggle, onOpen }) {
           role="switch"
           aria-checked={enabled}
           aria-label={`${enabled ? '停用' : '啟用'} ${tool.name}`}
-          className={`shrink-0 w-10 h-5 rounded-full relative transition-colors ${enabled ? 'bg-emerald-500' : 'bg-gray-300'}`}
+          className="shrink-0 -m-2 flex items-center p-2"
         >
-          <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all ${enabled ? 'left-5' : 'left-0.5'}`} />
+          <span className={`relative block w-10 h-5 rounded-full transition-colors ${enabled ? 'bg-emerald-500' : 'bg-gray-300'}`}>
+            <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all ${enabled ? 'left-5' : 'left-0.5'}`} />
+          </span>
         </button>
       </div>
       <div className="flex items-center justify-between">
@@ -115,7 +117,7 @@ export default function ToolLibrary() {
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 max-xl:pb-24 space-y-8">
         <div className="bg-emerald-50/70 border-l-4 border-emerald-400 p-4 rounded-r-lg">
           <p className="text-emerald-800 text-sm">
             本期聚焦<span className="font-semibold">內部洞察工具（17–24）</span>，預設啟用。依「勿煮大海」原則，不需用盡所有工具；點擊已啟用的工具卡即可進入分析。

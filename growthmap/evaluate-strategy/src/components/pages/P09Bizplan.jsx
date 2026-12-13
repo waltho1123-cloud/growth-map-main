@@ -64,7 +64,8 @@ export default function P09Bizplan({ ctx, playId }) {
     return (
       <button type="button" title={linked ? '已掛假設（點擊檢視）' : '未掛假設——填不出精確值沒關係，但要寫下你是怎麼推的（GR-5）'}
         onClick={() => openAssumptions(ref, `${play.name}｜${label}（${yls[yi]}）`)}
-        className={`ml-1 inline-block h-2 w-2 rounded-full align-middle ${linked ? 'bg-blue-500' : 'bg-amber-400'}`} />
+        aria-label={linked ? '已掛假設（點擊檢視）' : '未掛假設（點擊檢視）'}
+        className={`relative ml-1 inline-block h-2 w-2 rounded-full align-middle max-xl:after:absolute max-xl:after:-inset-3.5 max-xl:after:content-[''] ${linked ? 'bg-blue-500' : 'bg-amber-400'}`} />
     );
   };
 
@@ -87,7 +88,7 @@ export default function P09Bizplan({ ctx, playId }) {
       ))}
       <td className="py-1 text-right">
         {isKey && !disabled && (
-          <button type="button" className="text-[11px] text-indigo-600 hover:underline"
+          <button type="button" className="text-[11px] text-indigo-600 hover:underline max-xl:min-h-9"
             onClick={() => setEstimator({ path: key.field ? `${key.group}.${key.field}` : key.group, label })}>
             估算
           </button>
@@ -103,7 +104,7 @@ export default function P09Bizplan({ ctx, playId }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <button type="button" className="text-xs text-indigo-600 hover:underline" onClick={() => navigate('bizplan')}>← 回商業計劃總覽</button>
+          <button type="button" className="text-xs text-indigo-600 hover:underline max-xl:min-h-9" onClick={() => navigate('bizplan')}>← 回商業計劃總覽</button>
           <h2 className="text-lg font-bold text-slate-900">高階商業計劃 · {play.name}</h2>
           <p className="text-xs text-slate-600">
             單位：{settings.currency || 'TWD'} {settings.unit || 'M'}（單表不混用）。沒有假設，就沒有數字（鐵則 5）——關鍵欄位請掛假設。
@@ -345,7 +346,7 @@ function FinTable({ years, children }) {
       <table className="w-full min-w-[560px]">
         <thead>
           <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
-            <th className="py-1.5 pr-2 font-medium">項目</th>
+            <th className="py-1.5 pr-2 font-medium max-xl:min-w-32">項目</th>
             {years.map((y) => <th key={y} className="w-28 py-1.5 pr-2 text-right font-medium">{y}</th>)}
             <th className="w-12" />
           </tr>

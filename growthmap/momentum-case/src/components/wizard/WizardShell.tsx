@@ -40,9 +40,10 @@ export default function WizardShell() {
   return (
     <div className="min-h-screen flex flex-col">
       {/* Header */}
-      <header className="glass-header px-4 sm:px-6 py-4">
+      {/* 右上的登入膠囊（AuthWidget，absolute）不佔版面：<sm 在標頭上方留一條專屬列，≥sm 在右側保留寬度，兩種狀態都不會蓋到標題與 Step 計數。 */}
+      <header className="glass-header px-4 sm:px-6 pt-14 pb-4 sm:py-4 sm:pr-36">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             {/* 跳出本單元回 portal 首頁的硬導向（站台根，不在本 SPA 內） */}
             <a
               href="/"
@@ -75,7 +76,7 @@ export default function WizardShell() {
                 key={i}
                 onClick={() => setCurrentStep(i)}
                 className={`
-                  flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all
+                  flex items-center gap-2 px-2 sm:px-3 py-2 rounded-lg text-sm font-medium transition-all shrink-0
                   ${i === currentStep
                     ? 'bg-[#00A651] text-white'
                     : i < currentStep
@@ -87,7 +88,7 @@ export default function WizardShell() {
                 <span className="w-6 h-6 rounded-full flex items-center justify-center text-xs border border-current">
                   {i < currentStep ? '✓' : step.shortLabel}
                 </span>
-                <span className="hidden sm:inline">{step.label}</span>
+                <span className="hidden md:inline">{step.label}</span>
               </button>
             ))}
           </div>
@@ -112,15 +113,18 @@ export default function WizardShell() {
           <button
             onClick={() => setCurrentStep(Math.max(0, currentStep - 1))}
             disabled={currentStep === 0}
-            className="px-5 py-2.5 rounded-lg text-sm font-medium bg-white/50 text-gray-600 hover:bg-white/70 border border-gray-200 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+            className="order-1 flex-1 sm:flex-none px-5 py-2.5 rounded-lg text-sm font-medium bg-white/50 text-gray-600 hover:bg-white/70 border border-gray-200 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
           >
             ← 上一步
           </button>
-          <ExportButton stepLabel={`${currentStep}_${STEPS[currentStep]?.label ?? ''}`} />
+          {/* 手機：上一步／下一步並排等寬，匯出鈕自成一列；≥sm 維持原本三顆同列（上一步・匯出・下一步） */}
+          <div className="order-3 sm:order-2 w-full sm:w-auto [&>button]:w-full [&>button]:justify-center sm:[&>button]:w-auto">
+            <ExportButton stepLabel={`${currentStep}_${STEPS[currentStep]?.label ?? ''}`} />
+          </div>
           <button
             onClick={() => setCurrentStep(Math.min(STEPS.length - 1, currentStep + 1))}
             disabled={currentStep === STEPS.length - 1}
-            className="px-5 py-2.5 rounded-lg text-sm font-medium bg-[#00A651] text-white hover:bg-[#00A651]/90 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+            className="order-2 sm:order-3 flex-1 sm:flex-none px-5 py-2.5 rounded-lg text-sm font-medium bg-[#00A651] text-white hover:bg-[#00A651]/90 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
           >
             下一步 →
           </button>

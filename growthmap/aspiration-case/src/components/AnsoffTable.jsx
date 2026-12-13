@@ -25,11 +25,18 @@ const CATEGORY_ICONS = {
   newModel: '💡',
 }
 
+// 卡片模式（<lg）才顯示的欄名；表格模式由 thead 負責
+function MobileLabel({ col }) {
+  return <span className="mb-1 block text-xs font-semibold text-gray-500 lg:hidden">{col.label}</span>
+}
+
 export default function AnsoffTable({ data, onChange }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead>
+      {/* <lg（1024px 以下；PDF 擷取時 windowWidth＝內容寬 1024，所以桌面匯出仍是表格）每一列改成一張卡片：table/tbody/tr/td 以 CSS 轉 block／grid，同一份 DOM、輸入狀態同源；
+          ≥lg 維持表格。卡片模式下欄名由各格的 lg:hidden 小標題補上。 */}
+      <table className="w-full text-sm max-lg:block">
+        <thead className="max-lg:hidden">
           <tr className="border-b border-gray-200/60">
             {COLUMN_HEADERS.map((col) => (
               <th
@@ -41,7 +48,7 @@ export default function AnsoffTable({ data, onChange }) {
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody className="max-lg:block">
           {data.map((row, idx) => {
             const tag = ANSOFF_TAGS[row.id]
             const bm = effectiveBusinessModel(row)
@@ -50,23 +57,26 @@ export default function AnsoffTable({ data, onChange }) {
             return (
               <tr
                 key={row.id}
-                className={`border-b border-gray-200/40 ${idx % 2 === 0 ? 'bg-white/20' : 'bg-white/10'}`}
+                className={`border-b border-gray-200/40 max-lg:mb-3 max-lg:grid max-lg:grid-cols-2 max-lg:gap-3 max-lg:rounded-xl max-lg:border max-lg:p-3 ${idx % 2 === 0 ? 'bg-white/20' : 'bg-white/10'}`}
               >
                 {/* 維度名稱＋既有／新 標記 */}
-                <td className="py-3 px-3 font-medium text-gray-700 align-top">
-                  <div>
-                    <span className="mr-1.5">{CATEGORY_ICONS[row.id]}</span>
-                    {row.category}
-                  </div>
-                  {tag && (
-                    <div className="text-[11px] font-normal text-gray-400 mt-0.5">
-                      {tag.product} × {tag.market}
+                <td className="py-3 px-3 font-medium text-gray-700 align-top max-lg:col-span-2 max-lg:block max-lg:p-0">
+                  <div className="max-lg:flex max-lg:flex-wrap max-lg:items-baseline max-lg:gap-x-2">
+                    <div>
+                      <span className="mr-1.5">{CATEGORY_ICONS[row.id]}</span>
+                      {row.category}
                     </div>
-                  )}
+                    {tag && (
+                      <div className="text-[11px] font-normal text-gray-400 mt-0.5 max-lg:mt-0">
+                        {tag.product} × {tag.market}
+                      </div>
+                    )}
+                  </div>
                 </td>
 
                 {/* 原有／新商業模式 */}
-                <td className="py-3 px-3 align-top">
+                <td className="py-3 px-3 align-top max-lg:col-span-2 max-lg:block max-lg:p-0">
+                  <MobileLabel col={COLUMN_HEADERS[1]} />
                   <div className="inline-flex rounded-md overflow-hidden border border-gray-200/70" role="group" aria-label={`${row.category} 商業模式`}>
                     {BUSINESS_MODEL_OPTIONS.map((opt) => {
                       const active = bm === opt.value
@@ -78,7 +88,7 @@ export default function AnsoffTable({ data, onChange }) {
                           title={opt.label}
                           aria-pressed={active}
                           onClick={() => onChange(idx, 'businessModel', opt.value)}
-                          className={`px-2.5 py-1 text-xs transition-colors ${
+                          className={`px-2.5 py-1 max-lg:min-h-9 max-lg:px-4 text-xs transition-colors ${
                             active ? 'bg-brand-blue text-white' : 'bg-white/40 text-gray-600 hover:bg-white/80'
                           } ${fixedModel ? 'cursor-not-allowed' : ''}`}
                         >
@@ -91,7 +101,8 @@ export default function AnsoffTable({ data, onChange }) {
                 </td>
 
                 {/* 市場規模 */}
-                <td className="py-3 px-3 align-top">
+                <td className="py-3 px-3 align-top max-lg:flex max-lg:flex-col max-lg:justify-end max-lg:p-0">
+                  <MobileLabel col={COLUMN_HEADERS[2]} />
                   <NumericInput
                     value={row.marketSize2028}
                     onValueChange={(n) => onChange(idx, 'marketSize2028', n)}
@@ -101,7 +112,8 @@ export default function AnsoffTable({ data, onChange }) {
                 </td>
 
                 {/* 市佔率＋20% 門檻提醒 */}
-                <td className="py-3 px-3 align-top">
+                <td className="py-3 px-3 align-top max-lg:flex max-lg:flex-col max-lg:justify-end max-lg:p-0">
+                  <MobileLabel col={COLUMN_HEADERS[3]} />
                   <div className="relative">
                     <NumericInput
                       value={row.marketShare2028}
@@ -114,11 +126,18 @@ export default function AnsoffTable({ data, onChange }) {
                     />
                     <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-gray-400 pointer-events-none">%</span>
                   </div>
-                  {warn && <p className="text-[11px] text-amber-600 mt-1 leading-snug">⚠ {warn}</p>}
+                  {warn && <p className="text-[11px] text-amber-600 mt-1 leading-snug max-lg:hidden">⚠ {warn}</p>}
                 </td>
+                {/* 卡片模式：警示整寬放在市佔率下方（表格模式隱藏，仍留在市佔率欄內） */}
+                {warn && (
+                  <td className="hidden max-lg:col-span-2 max-lg:block lg:hidden">
+                    <p className="text-[11px] text-amber-600 leading-snug">⚠ {warn}</p>
+                  </td>
+                )}
 
                 {/* 營業收入（自動計算） */}
-                <td className="py-3 px-3 align-top">
+                <td className="py-3 px-3 align-top max-lg:col-span-2 max-lg:block max-lg:p-0">
+                  <MobileLabel col={COLUMN_HEADERS[4]} />
                   <div className="bg-bg-highlight border border-brand-blue-light/20 rounded px-2 py-1.5 text-sm font-semibold text-brand-blue text-right">
                     {row.revenue2028 > 0
                       ? row.revenue2028.toLocaleString('zh-TW', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
@@ -127,7 +146,8 @@ export default function AnsoffTable({ data, onChange }) {
                 </td>
 
                 {/* 說明 */}
-                <td className="py-3 px-3 align-top">
+                <td className="py-3 px-3 align-top max-lg:col-span-2 max-lg:block max-lg:p-0">
+                  <MobileLabel col={COLUMN_HEADERS[5]} />
                   <IMEInput
                     type="text"
                     value={row.description}

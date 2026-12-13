@@ -270,7 +270,7 @@ export default function P14Handoff({ ctx }) {
       {!canDeliver && (
         <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
           CHK-1～4 未全綠，交付停用：{checkRun.blockingFails.join('、')}。
-          <button type="button" className="ml-2 underline" onClick={() => navigate('check')}>查看綜合檢查</button>
+          <button type="button" className="ml-2 underline max-xl:min-h-9" onClick={() => navigate('check')}>查看綜合檢查</button>
         </div>
       )}
 
@@ -454,7 +454,7 @@ export default function P14Handoff({ ctx }) {
           </div>
         </ReportBlock>
 
-        <div className="pt-2 text-center text-[10px] text-slate-500">
+        <div className="pt-2 text-center text-[11px] text-slate-500">
           短名單 {shortlist.length} 個 · 策略方案 {plays.length} 個 · 投影片估算 {plays.length * 3 + 1} + 固定頁 · 產出於 {fmtTime(Date.now())}
         </div>
       </div>

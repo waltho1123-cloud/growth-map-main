@@ -141,7 +141,7 @@ export default function P04Scoring({ ctx }) {
           <div className="flex overflow-hidden rounded-lg border border-slate-300">
             {['mine', 'all'].map((v) => (
               <button key={v} type="button" onClick={() => setView(v)}
-                className={`px-3 py-1.5 text-sm ${view === v ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600'}`}>
+                className={`px-3 py-1.5 text-sm max-xl:py-2 ${view === v ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600'}`}>
                 {v === 'mine' ? '我的評分' : '全體彙總'}
               </button>
             ))}
@@ -160,13 +160,13 @@ export default function P04Scoring({ ctx }) {
       {view === 'mine' ? (
         <Section>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px] text-sm">
+            <table className="w-full min-w-[888px] text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
-                  <th className="py-2 pr-3 font-medium">機會點</th>
+                  <th className="py-2 pr-3 font-medium max-xl:sticky max-xl:left-0 max-xl:z-10 max-md:w-28 max-md:min-w-28 max-md:max-w-28 max-xl:bg-white">機會點</th>
                   {DIMENSIONS.map((d) => (
                     <th key={d.key} className="py-2 pr-3 font-medium">
-                      <button type="button" className="hover:text-indigo-600" title="查看錨點" onClick={() => setAnchorHint(d.key)}>
+                      <button type="button" className="hover:text-indigo-600 max-md:inline-flex max-md:min-h-9 max-md:items-center" title="查看錨點" onClick={() => setAnchorHint(d.key)}>
                         {'①②③④'[d.no - 1]} {d.name}
                       </button>
                     </th>
@@ -182,7 +182,7 @@ export default function P04Scoring({ ctx }) {
                   const axes = mine ? axesOf(mine.dims, criteria?.weighting) : null;
                   return (
                     <tr key={o.id} className="border-b border-slate-100 align-top">
-                      <td className="max-w-72 py-2 pr-3">
+                      <td className="max-w-72 py-2 pr-3 max-xl:sticky max-xl:left-0 max-xl:z-10 max-md:w-28 max-md:min-w-28 max-md:max-w-28 max-xl:bg-white max-xl:break-words">
                         <div className="text-[13px] font-medium leading-snug text-slate-800">{o.opportunityName || '（未命名）'}</div>
                         {o.qualityFlags?.tamMissing && <div className="mt-0.5 text-[11px] text-amber-700">缺 TAM／SAM：維度①依據必填</div>}
                         {plays.some((p) => (p.sourceOppIds || []).includes(o.id)) && (
@@ -211,7 +211,7 @@ export default function P04Scoring({ ctx }) {
                       })}
                       <td className="py-2 pr-3">
                         <div className="text-base font-bold tabular-nums text-slate-900">{mine ? totalOf(mine.dims) : '—'}</div>
-                        {axes && <div className="text-[11px] text-slate-500">Y {axes.y}｜X {axes.x}</div>}
+                        {axes && <div className="whitespace-nowrap text-[11px] text-slate-500">Y {axes.y}｜X {axes.x}</div>}
                       </td>
                       <td className="py-2">
                         {mine?.submitted ? (
@@ -221,7 +221,7 @@ export default function P04Scoring({ ctx }) {
                                 與「解鎖重評」是刻意的——解鎖＝該評分回到修訂中，從全體彙總消失
                                 （避免以過期分數參與離散度判定）。不另設 locked 旗標。 */}
                             {isFacil && roundOpen && (
-                              <button type="button" className="block text-[11px] text-slate-500 hover:text-indigo-600"
+                              <button type="button" className="block text-[11px] text-slate-500 hover:text-indigo-600 max-md:min-h-9"
                                 onClick={() => updateSubDoc(project.id, 'scores', scoreDocId(o.id, activeRoundN, mine.scorerUid), { submitted: false })}>
                                 解鎖
                               </button>
@@ -246,7 +246,7 @@ export default function P04Scoring({ ctx }) {
             <table className="w-full min-w-[860px] text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
-                  <th className="py-2 pr-3 font-medium">機會點</th>
+                  <th className="py-2 pr-3 font-medium max-xl:sticky max-xl:left-0 max-xl:z-10 max-md:w-36 max-md:min-w-36 max-md:max-w-36 max-xl:bg-white">機會點</th>
                   {DIMENSIONS.map((d) => <th key={d.key} className="py-2 pr-3 font-medium">{'①②③④'[d.no - 1]} 平均／中位／極差</th>)}
                   <th className="py-2 pr-3 font-medium">總分</th>
                   <th className="py-2 pr-3 font-medium">評分者</th>
@@ -258,7 +258,7 @@ export default function P04Scoring({ ctx }) {
                   const agg = aggregates[o.id];
                   return (
                     <tr key={o.id} className="border-b border-slate-100">
-                      <td className="max-w-72 py-2 pr-3 text-[13px] font-medium text-slate-800">{o.opportunityName || '（未命名）'}</td>
+                      <td className="max-w-72 py-2 pr-3 text-[13px] font-medium text-slate-800 max-xl:sticky max-xl:left-0 max-xl:z-10 max-md:w-36 max-md:min-w-36 max-md:max-w-36 max-xl:bg-white max-xl:break-words">{o.opportunityName || '（未命名）'}</td>
                       {DIMENSIONS.map((d) => {
                         const pd = agg?.perDim?.[d.key];
                         return (
@@ -313,7 +313,7 @@ function ScorePicker({ value, disabled, onPick }) {
         const n = Number(e.key);
         if (n >= 1 && n <= 5) onPick(n);
       }}
-      className="flex gap-0.5 outline-none focus:ring-2 focus:ring-indigo-300"
+      className="flex gap-0.5 outline-none focus:ring-2 focus:ring-indigo-300 max-md:gap-1"
     >
       {[1, 2, 3, 4, 5].map((n) => (
         <button
@@ -321,7 +321,7 @@ function ScorePicker({ value, disabled, onPick }) {
           type="button"
           disabled={disabled}
           onClick={() => onPick(n)}
-          className={`h-7 w-7 rounded text-xs font-semibold transition ${
+          className={`h-7 w-7 max-md:h-9 max-md:w-9 rounded text-xs font-semibold transition ${
             value === n ? 'bg-indigo-600 text-white'
             : value > n ? 'bg-indigo-200 text-indigo-800'
             : 'bg-slate-100 text-slate-500 hover:bg-slate-200'

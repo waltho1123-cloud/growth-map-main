@@ -43,12 +43,14 @@ export default function Dashboard() {
       el.querySelectorAll('.pdf-hide').forEach((e) => { e.style.display = 'none'; });
       el.querySelectorAll('.pdf-only').forEach((e) => { e.style.setProperty('display', 'block', 'important'); });
 
-      const w = el.scrollWidth;
-      const h = el.scrollHeight;
+      // 一律以桌面寬度（≥1280px，lg 斷點以上）渲染複本，輸出才會是表格而不是手機的卡片版面。
+      // html2canvas 的複本 iframe 寬度＝windowWidth，複本內的 media query 依它判斷；
+      // 擷取範圍改取複本元素自己的尺寸（不指定 width/height），避免沿用畫面上（卡片版面）的寬高。
+      const winW = Math.max(el.scrollWidth, 1280);
 
       const canvas = await html2canvas(el, {
         scale: 2, useCORS: true, backgroundColor: '#ffffff',
-        windowWidth: w, width: w, height: h,
+        windowWidth: winW,
       });
 
       const pdf = new jsPDF('l', 'mm', 'a4');

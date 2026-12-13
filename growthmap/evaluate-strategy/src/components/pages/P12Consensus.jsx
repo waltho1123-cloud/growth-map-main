@@ -53,7 +53,7 @@ export default function P12Consensus({ ctx }) {
                 {IMPACTS.map(([v, label, tone]) => (
                   <button key={v} type="button" disabled={disabled}
                     onClick={() => patchSanity(i, { impact: v })}
-                    className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                    className={`rounded-full border px-3 py-1 text-xs font-medium transition max-xl:min-h-9 ${
                       item.impact === v
                         ? tone === 'fail' ? 'border-red-500 bg-red-600 text-white'
                           : tone === 'warn' ? 'border-amber-500 bg-amber-500 text-white'

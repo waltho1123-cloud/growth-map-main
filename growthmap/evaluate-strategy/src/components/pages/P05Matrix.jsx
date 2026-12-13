@@ -131,7 +131,7 @@ export default function P05Matrix({ ctx }) {
             <div className="flex overflow-hidden rounded-lg border border-slate-300">
               {[['focus', '聚焦落點'], ['full', '完整量表']].map(([v, label]) => (
                 <button key={v} type="button" onClick={() => setRange(v)} aria-pressed={range === v}
-                  className={`whitespace-nowrap px-3 py-1.5 text-xs ${range === v ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600'}`}>
+                  className={`whitespace-nowrap px-3 py-1.5 text-xs max-xl:min-h-9 ${range === v ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600'}`}>
                   {label}
                 </button>
               ))}
@@ -142,7 +142,7 @@ export default function P05Matrix({ ctx }) {
             <div className="flex overflow-hidden rounded-lg border border-slate-300">
               {[['tam', 'TAM'], ['estRevenue', '預估營收']].map(([v, label]) => (
                 <button key={v} type="button" onClick={() => setSizeBy(v)} aria-pressed={sizeBy === v}
-                  className={`whitespace-nowrap px-3 py-1.5 text-xs ${sizeBy === v ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600'}`}>
+                  className={`whitespace-nowrap px-3 py-1.5 text-xs max-xl:min-h-9 ${sizeBy === v ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600'}`}>
                   {label}
                 </button>
               ))}
@@ -211,15 +211,15 @@ export default function P05Matrix({ ctx }) {
                     {gr3.flagged && <Chip tone="fail">GR-3</Chip>}
                     <span className="text-[11px] text-slate-500">Y {agg.axes.y}｜X {agg.axes.x}</span>
                     {ctx.editable && (
-                      <span className="ml-auto flex gap-1">
+                      <span className="ml-auto flex gap-1 max-xl:gap-2">
                         <button type="button"
                           disabled={gr3.flagged && !o.shortlist?.included}
                           onClick={() => toggleShortlist(o)}
-                          className={`rounded px-2 py-0.5 text-[11px] font-medium ${o.shortlist?.included ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'} disabled:cursor-not-allowed disabled:opacity-40`}>
+                          className={`rounded px-2 py-0.5 text-[11px] font-medium max-xl:min-h-9 ${o.shortlist?.included ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'} disabled:cursor-not-allowed disabled:opacity-40`}>
                           {o.shortlist?.included ? '移出短名單' : '納入短名單'}
                         </button>
                         <button type="button" onClick={() => { setExcludeTarget(o); setExcludeReason(''); }}
-                          className="rounded bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500 hover:bg-slate-200">
+                          className="rounded bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500 hover:bg-slate-200 max-xl:min-h-9">
                           不再列為優先
                         </button>
                       </span>
@@ -237,7 +237,7 @@ export default function P05Matrix({ ctx }) {
                 <div key={o.id} className="flex items-center justify-between py-1 text-xs text-slate-500">
                   <span className="line-through">{o.opportunityName}</span>
                   {ctx.editable && (
-                    <button type="button" className="text-indigo-600 hover:underline"
+                    <button type="button" className="text-indigo-600 hover:underline max-xl:min-h-9 max-xl:px-2"
                       onClick={() => updateSubDoc(project.id, 'opportunities', o.id, { excluded: { flag: false, reason: '', decidedBy: ctx.user.uid, decidedAt: Date.now() } })}>
                       撿回
                     </button>

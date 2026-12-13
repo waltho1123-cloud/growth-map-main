@@ -50,7 +50,7 @@ export default function HandoffPanel() {
         </div>
       </header>
 
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 max-xl:pb-24 space-y-6">
         {/* 交付就緒狀態 */}
         <div className={`rounded-xl p-4 border-l-4 ${ready ? 'bg-emerald-50/70 border-emerald-400' : 'bg-red-50/60 border-red-400'}`}>
           {ready ? (
@@ -100,7 +100,7 @@ export default function HandoffPanel() {
             {snapshots.length > 0 && (
               <a
                 href="/growthmap/evaluate-strategy/dist/"
-                className="text-xs font-semibold text-emerald-700 hover:text-emerald-900 transition-colors"
+                className="text-xs font-semibold text-emerald-700 hover:text-emerald-900 transition-colors max-lg:inline-flex max-lg:min-h-9 max-lg:items-center"
               >
                 前往第四堂評估 →
               </a>
@@ -116,7 +116,7 @@ export default function HandoffPanel() {
                     <span className="font-semibold text-gray-800 text-sm">v{snap.version}</span>
                     <span className="text-xs text-gray-400 ml-2">{new Date(snap.frozenAt).toLocaleString('zh-TW')} · {snap.opportunities.length} 個機會</span>
                   </div>
-                  <button onClick={() => handleDownload(snap)} className="text-xs font-medium px-3 py-1.5 rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50 transition-colors">
+                  <button onClick={() => handleDownload(snap)} className="shrink-0 whitespace-nowrap text-xs font-medium px-3 py-1.5 max-lg:py-2.5 rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50 transition-colors">
                     下載 JSON
                   </button>
                 </div>

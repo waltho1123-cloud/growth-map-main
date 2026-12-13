@@ -69,13 +69,13 @@ export default function P10Rollup({ ctx }) {
           <div className="flex overflow-hidden rounded-lg border border-slate-300">
             {yearLabels(years).map((y, i) => (
               <button key={y} type="button" onClick={() => setYearIndex(i)}
-                className={`px-3 py-1 text-xs ${yearIndex === i ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600'}`}>{y}</button>
+                className={`px-3 py-1 text-xs max-xl:min-h-9 ${yearIndex === i ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600'}`}>{y}</button>
             ))}
           </div>
           <div className="flex overflow-hidden rounded-lg border border-slate-300">
             {[['revenue', '營收'], ['profit', '利潤']].map(([v, label]) => (
               <button key={v} type="button" onClick={() => setMetric(v)}
-                className={`px-3 py-1 text-xs ${metric === v ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600'}`}>{label}</button>
+                className={`px-3 py-1 text-xs max-xl:min-h-9 ${metric === v ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600'}`}>{label}</button>
             ))}
           </div>
         </div>

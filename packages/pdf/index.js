@@ -89,14 +89,29 @@ export async function captureElementToPdf(element, {
   element.classList.add('pdf-exporting');
   let canvas;
   try {
-    canvas = await html2canvas(element, {
+    // html2canvas 把文件複製到寬度＝windowWidth 的 iframe 裡排版，複本裡的 media query 依這個寬度判斷。
+    // 目標元素常比視窗窄（側欄、外距、傳統捲軸），拿元素寬度當視窗寬度的話，複本會落到比畫面更窄的斷點：
+    // 版面和畫面不同、內容擠在左側留白，而 Phase 1 換進去的 div 寬度是照畫面量的，兩者對不上。
+    // 所以視窗寬度取「實際視窗」與「元素內容寬度」較大者——後者保留內容超出視窗時把複本撐寬的既有行為。
+    const options = {
       scale,
       useCORS: true,
       backgroundColor: '#ffffff',
-      windowWidth: element.scrollWidth,
+      windowWidth: Math.max(element.scrollWidth, window.innerWidth),
       width: element.scrollWidth,
       height: element.scrollHeight,
-    });
+      // 擷取範圍以「複本」的實際尺寸為準。複本的視窗比畫面寬時（手機上表格縮不進頁面、把複本撐寬），
+      // 複本排得比畫面短，沿用畫面量到的高度會在 PDF 尾端多出好幾頁空白；反過來則會切掉底部。
+      // html2canvas 在複本排好版之後才讀 width／height，所以在 onclone 裡改寫同一個 options 物件；
+      // 哪天它改成先讀，這段不生效，退回上面照畫面量的值（＝原本的行為），不會壞。
+      onclone: (_doc, cloned) => {
+        if (cloned.scrollWidth > 0 && cloned.scrollHeight > 0) {
+          options.width = cloned.scrollWidth;
+          options.height = cloned.scrollHeight;
+        }
+      },
+    };
+    canvas = await html2canvas(element, options);
   } finally {
     element.classList.remove('pdf-exporting');
     swappedNodes.forEach(({ canvas: c, img }) => {

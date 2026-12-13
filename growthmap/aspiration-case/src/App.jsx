@@ -155,7 +155,7 @@ export default function App() {
       </main>
 
       {/* 匯出按鈕 */}
-      <div className="no-print sticky bottom-0 glass-header py-4 px-4 sm:px-6 lg:px-8">
+      <div className="no-print sticky bottom-0 glass-header py-2 sm:py-4 px-4 sm:px-6 lg:px-8">
         <div className="max-w-5xl mx-auto flex justify-end">
           <Suspense fallback={<span className="text-sm text-gray-400">載入匯出…</span>}>
             <ExportButton companyName={companyInfo.name} />

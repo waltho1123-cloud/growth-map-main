@@ -126,7 +126,7 @@ export default function P03Criteria({ ctx }) {
                 <div className="grid grid-cols-4 gap-1">
                   {DIMENSIONS.map((d) => (
                     <div key={d.key}>
-                      <div className="text-center text-[10px] text-slate-500">{d.name.slice(0, 4)}</div>
+                      <div className="text-center text-[11px] text-slate-500">{d.name.slice(0, 4)}</div>
                       <TextInput disabled={disabled} value={String(criteria.weighting?.weights?.[d.key] ?? 25)} ariaLabel={`${d.name} 權重`}
                         onCommit={(v) => patchField(`weighting.weights.${d.key}`, Number(v) || 0)} />
                     </div>

@@ -51,11 +51,11 @@ export default function Step0Dashboard() {
 
       {/* External Survey Link */}
       <div className="glass-card rounded-xl p-6">
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-lg bg-[#00A651]/20 flex items-center justify-center text-2xl">
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="w-12 h-12 shrink-0 rounded-lg bg-[#00A651]/20 flex items-center justify-center text-2xl">
             📋
           </div>
-          <div className="flex-1">
+          <div className="flex-1 min-w-40">
             <h3 className="text-lg font-semibold text-gray-800">課前問卷</h3>
             <p className="text-sm text-gray-500">請先完成課前問卷，以便講師了解您的企業現況。</p>
           </div>
@@ -63,7 +63,7 @@ export default function Step0Dashboard() {
             href="#"
             target="_blank"
             rel="noopener noreferrer"
-            className="px-5 py-2.5 rounded-lg text-sm font-medium bg-[#00A651] text-white hover:bg-[#00A651]/90 transition-all"
+            className="shrink-0 whitespace-nowrap px-5 py-2.5 rounded-lg text-sm font-medium bg-[#00A651] text-white hover:bg-[#00A651]/90 transition-all"
           >
             前往填寫 →
           </a>

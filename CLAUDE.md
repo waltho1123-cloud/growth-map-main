@@ -18,7 +18,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `growthmap/ido-ai-service/` | AI/BFF 後端 | Node + Hono + Anthropic SDK | 無建置、無 lint，直接跑 `src/`（測試 `node --test`，與原始碼同目錄 `src/*.test.js`） |
 | `packages/contracts/` | 跨單元資料契約 `@growthmap/contracts` | 純 ESM JS + .d.ts | 無建置（`node --test`） |
 | `packages/cloud/` | 共用同步協定 `@growthmap/cloud`（load/save/subscribe/reconcile） | 純 ESM JS + .d.ts | 無建置（`node --test`） |
-| `packages/pdf/` | 共用 PDF 匯出管線 `@growthmap/pdf`（`captureElementToPdf`：DOM→A4 多頁 PDF，aspiration／momentum／evaluate 使用；`captureSlidesToPdf`：一個元素一頁的投影片 PDF，evaluate 的簡報匯出使用；opportunity 另用自家 `utils/pdfExport.js` 的 jsPDF 結構化報告） | 純 ESM JS + .d.ts | 無建置 |
+| `packages/pdf/` | 共用 PDF 匯出管線 `@growthmap/pdf`（`captureElementToPdf`：DOM→A4 多頁 PDF，aspiration／momentum／evaluate 使用；`captureSlidesToPdf`：一個元素一頁的投影片 PDF，evaluate 的簡報匯出使用；opportunity 另用自家 `utils/pdfExport.js` 的 jsPDF 結構化報告；複本視窗寬度與擷取範圍的規則見「全站 RWD 慣例」） | 純 ESM JS + .d.ts | 無建置 |
 | `packages/firebase/` | 共用 Firebase 層 `@growthmap/firebase`（config/init/auth hook） | 純 ESM JS + .d.ts | 無建置（`node --test`；`config-sync.test.js` 讀 repo 根 `js/` 的 portal 複本，**改 portal 層 JS 可能讓這包的測試變紅**） |
 | `packages/ui/` | 共用 UI `@growthmap/ui`（AppErrorBoundary，createElement 免 JSX） | 純 ESM JS + .d.ts | 無建置 |
 
@@ -63,11 +63,24 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 **第四堂的版面與 RWD（2026-12-13，手機跑版修正後立）**——改這個單元的畫面前先讀：
 
 - **外殼**：版面與「路由→頁面」對照（`pageFor`）在 `Shell/WorkspaceView.jsx`；`App.jsx` 的 `Workspace` 只留資料綁定與成員守門。寬度 < 1024px（`lg` 以下）側欄不顯示，改用 `SideNav.jsx` 匯出的 `MobileNav` 左側抽屜；頂欄只留「選單鈕・專案名・達標・同步狀態」（綜合檢查燈號 ≥ 640px 才出現），假設庫／評論／AI 協作／登出／返回藍圖／專案清單／綜合檢查／角色都在抽屜裡——**頂欄新增功能時要同時加進 `MobileNav`**，否則手機上找不到。角色標籤 ≥ 1280px 在頂欄、1024–1279px 在側欄底部。
-- **窄螢幕寫法**：格線一律寫基礎欄數（`grid grid-cols-1 md:…`）——只寫 `lg:grid-cols-N` 時隱含欄是 auto，會被最寬的子元素撐破整頁。只給窄螢幕用的 class 用 `max-xl:` 而不是 `max-lg:`：側欄在 `lg` 出現後，1024px 的內容區只剩約 736px，和 768px 平板一樣窄（`common/ui.jsx` 的 `Chip`／`Btn` 已預設 `max-xl:whitespace-nowrap`）。寬表格包 `overflow-x-auto`，在容器內橫向捲動。
+- **窄螢幕寫法**：格線一律寫基礎欄數（`grid grid-cols-1 md:…`）——只寫 `lg:grid-cols-N` 時隱含欄是 auto，會被最寬的子元素撐破整頁。只給窄螢幕用的 class 用 `max-xl:` 而不是 `max-lg:`：側欄在 `lg` 出現後，1024px 的內容區只剩約 736px，和 768px 平板一樣窄（`common/ui.jsx` 的 `Chip`／`Btn` 已預設 `max-xl:whitespace-nowrap`）。寬表格包 `overflow-x-auto`，在容器內橫向捲動，第一欄（名稱）用 `max-xl:sticky`。只有手機才需要的版面（例：P-04 評分表把名稱欄固定成 112px、評分鈕放大到 36px）用 `max-md:`——768–1279px 的內容區放得下原本的表格，套手機版面反而多出橫向捲動、列高暴增（2026-12-13 全站檢查時兩度改錯範圍）。
+- **觸控與鍵盤**：`src/index.css` 有一條 <1280px 的全域規則（勾選框／圓鈕 20px，包著它的 `label` 與文字輸入框、下拉選單至少 36px 高）。三個抽屜（假設庫、評論、AI 協作）按 Esc 關閉走 `common/ui.jsx` 的 `useEscapeClose`：輸入法選字中不關、焦點在輸入欄位時第一下只離開欄位（第二下才關）、畫面上有 `Modal`（帶 `data-modal`）時不關。新增抽屜沿用這個 hook；新增蓋在抽屜上面的遮罩式元件要帶 `data-modal`。
 - **捲動容器與 PDF 匯出**：`@growthmap/pdf` 擷取期間會在目標元素加 `pdf-exporting` class，`src/index.css` 據此把 `overflow-x-auto` 還原成不裁切、表格 `min-width` 歸零、儲存格恢復換行——不還原的話，手機匯出的 PDF 會少掉表格右側欄位。本單元只有 P-14 交付頁走 PDF 匯出；在被擷取的區塊裡加捲動容器或 `min-w-*` 後，要實際匯出一份打開看。（這條講的是「匯出報告 PDF」；簡報 PDF 見下一條。）
 - **簡報 PDF（P-14「匯出簡報 PDF」，2026-12-13 新增）**：和「匯出報告 PDF」（把頁面上的預覽區切成 A4 多頁）是兩條不同的路。投影片是另外畫的固定 1280×720 DOM（`pages/P14Deck.jsx`，按下匯出才用 portal 掛到 `<body>`、放在畫面外，匯出完就卸載），由 `captureSlidesToPdf` 一張擷取成一頁（960×540pt、JPEG）。改這塊要守三件事：(1) 投影片的內容與排版由純函式 `domain/deck.js` 的 `buildDeckSlides` 決定——html2canvas 不會畫 CSS 的 `text-overflow: ellipsis`／`line-clamp`，所以行數、截斷（「…」「…另 n 項」）、表格分頁、數字欄寬（`fitNumberRows`：放不下先去小數、再改萬／億縮寫）都先在 JS 算好，測試在 `src/__tests__/domain-deck.test.js`；(2) `P14Deck.jsx` 只寫固定 px 的 inline style、不用 Tailwind 的響應式 class，手機與桌面匯出的結果才會逐頁相同；(3) 根元素設了 `textSpacingTrim: 'space-all'`——瀏覽器預設會擠壓相鄰的全形標點，而 html2canvas 逐字畫完整字形，不關掉的話「：【」會疊字。圖表用 div 或 SVG 屬性畫（矩陣直接重用 `P05MatrixChart`）；名次用和 P-05 排序表相同的篩選與排序，泡泡內的數字才會和頁面一致。改投影片後要實際匯出、把每頁轉成圖片看，並用極端資料（5 個方案、5 年、超長文字、超大數字）量每張投影片有無元素超出邊界。
 - **P-05 矩陣**：`pages/P05MatrixChart.jsx` 用 ResizeObserver 量容器寬度、以真實像素排版（名稱與象限標題字級固定 11px，不是整張圖縮放）；版面演算法是純函式 `domain/matrixLayout.js`（`fitDomain` 算「聚焦落點」的座標範圍、`dodgeBubbles` 錯開重疊的泡泡、`placeLabels` 讓名稱避讓並拉引線，放不下先縮短再隱藏），測試在 `src/__tests__/domain-matrix-layout.test.js`。圖內元素（泡泡、文字、線條）的樣式一律寫成 SVG 屬性、不用 Tailwind class，因為匯出 PNG 走 html2canvas。泡泡內的數字＝排序表名次。
 - **怎麼驗**：本單元沒有免登入的預覽頁（登入是硬需求）。版面至少量 320／360／390／768／1024／1100／1279／1280px，每個寬度看整頁有無橫向溢出、有無文字被擠成一字一行。
+
+### 全站 RWD 慣例（入口站、管理頁與單元一～三；2026-12-13 全站檢查後立）
+
+改任何單元或入口站的畫面前先讀；第四堂另有上一段的專屬規則。
+
+- **輸入框字級**：iOS Safari 聚焦字級小於 16px 的輸入框會自動放大整頁、而且不會縮回。四個單元的 CSS 入口與 `css/portal.css` 各有一條 `@media (hover: none), (pointer: coarse)` 規則，把文字輸入框、文字框、下拉選單固定成 16px（滑鼠裝置不受影響）；新增單元或獨立樣式表時要帶上。這條規則在桌面瀏覽器縮窄視窗時不會生效，要開觸控模擬才看得到。
+- **寬表格在窄螢幕改成卡片**：同一個 `<table>` 用 CSS 切成每列一張卡片，不另外渲染一份 DOM，所以卡片與表格編輯的是同一筆資料。切換點：單元一 Step 2 驅動因子 <768px、單元二 Ansoff 表 <1024px、單元三長清單 <1024px（768–1023px 排兩欄）、管理頁三張表 <900px（`table.stack`＋`td[data-label]`，欄名由 `js/platform-admin.js` 渲染每一列時寫入）。卡片上的欄位名稱是只在卡片版面顯示的元素，改欄位時表頭與這些標籤要一起改。表格裡的按鈕與徽章一律 `white-space: nowrap`——儲存格為了長 email 開了 `overflow-wrap: anywhere`，按鈕不擋的話會被拆成一字一行。
+- **登入元件不蓋內容**：單元一～三的 `AuthWidget` 在窄螢幕不用 `fixed`（單元一：一律 `absolute`，`WizardShell` 頁首在手機上方留位；單元二：<1280px `absolute`、≥1280px `fixed`；單元三：<1280px 自成一列、≥1280px 疊在頁首右上）。入口站的登入膠囊（`js/portal-auth.js`）在 ≤520px 可能換成兩列：登入後 `<body>` 加 `gbp-signed-in` 讓頁頂多讓位，彈出面板的位置依膠囊實際底部計算。改頁首高度或膠囊內容時，用「320px＋長 email＋未驗證」這個組合看一次。
+- **PDF 匯出跟著畫面的斷點走**（`@growthmap/pdf` 的 `captureElementToPdf`，單元一、二與第四堂的報告 PDF）：html2canvas 把文件複製到寬度＝`windowWidth` 的 iframe 裡排版，複本裡的 media query 依這個寬度判斷。`windowWidth` 取「實際視窗寬」與「元素內容寬」較大者，擷取範圍取複本排好版之後的實際尺寸。所以手機匯出的 PDF 就是卡片版面（內容相同、頁數較多），桌面匯出的是表格。勿改回「拿元素寬度當視窗寬度、照畫面量擷取高度」：元素比視窗窄時（側欄、外距、傳統捲軸）複本會落到更窄的斷點，內容擠在頁面左側、底部被切；內容比視窗寬時尾端多出空白頁。例外：單元三底部的「匯出為 PDF」（`Dashboard.handleSnapshot`，自己呼叫 html2canvas）固定用 ≥1280px 的複本，任何裝置都輸出表格。
+- **單元一的圖表**：瀑布圖（`charts/WaterfallChart.tsx`）每根長條可用寬度不到 64px 時改成橫向長條圖、名稱全部顯示——手機上通常是橫向，桌面在因子很多時也會切換。樹狀圖在容器內左右捲動，<1024px 時編輯面板在樹的下方。
+- **觸控目標**：<1024px（或 `pointer: coarse`）的按鈕與文字連結可點高度至少 36px，刪除鈕與相鄰按鈕拉開距離。
+- **怎麼驗**：320／360／390／768／1024／1100／1279／1280px，加上各切換點前後 1px（767／768、899／900、1023／1024）。每個寬度看整頁有無橫向溢出、文字有無一字一行、登入元件有無蓋住內容；桌面寬度（≥1280px）與修改前並排比對，確認沒有被順手改到。有 PDF 匯出的頁面在手機與桌面寬度各匯出一份、把每頁轉成圖片看（尾端空白頁、右側被切、底部被切）。單元一～三不登入也看得到版面（資料在 localStorage）；入口站已登入的膠囊與管理頁的資料表要登入後才出現。
 
 ## 常用指令
 

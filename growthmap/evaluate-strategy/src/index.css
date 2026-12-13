@@ -47,6 +47,29 @@ html {
 }
 
 /*
+ * 觸控目標：勾選框／圓鈕在窄螢幕（< 1280px，與 max-xl 一致）放大到 20px，
+ * 並讓包著它的 label 至少 36px 高，手指才點得準。桌面不受影響。
+ */
+@media (max-width: 1279.98px) {
+  input[type='checkbox'],
+  input[type='radio'] {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+  label:has(> input[type='checkbox']),
+  label:has(> input[type='radio']) {
+    min-height: 36px;
+  }
+  select,
+  input[type='text'],
+  input[type='number'],
+  input:not([type]) {
+    min-height: 36px;
+  }
+}
+
+/*
  * PDF 匯出（@growthmap/pdf 擷取期間會在目標元素加上 .pdf-exporting）：
  * 窄螢幕為了閱讀而加的「表格橫向捲動」（overflow-x-auto＋表格最小寬度）在擷取時要還原——
  * 捲動容器會把超出的部分裁掉，不還原的話手機匯出的 PDF 會少掉表格右側欄位。

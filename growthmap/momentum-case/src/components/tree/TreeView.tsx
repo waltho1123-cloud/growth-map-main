@@ -49,14 +49,15 @@ function TreeNodeComponent({ node, onSelect, selectedId, depth, canMoveUp = fals
           )}
         </div>
 
-        <div className="pdf-hide flex gap-1 mt-2">
+        {/* 窄螢幕（<lg，多為觸控）：按鈕放大到 36px、拉開間距，並限制寬度讓 5 顆折成兩列（不撐寬樹）；≥lg 維持原樣 */}
+        <div className="pdf-hide flex gap-1 mt-2 max-lg:gap-2 max-lg:flex-wrap max-lg:justify-center max-lg:max-w-[160px]">
           <button
             onClick={(e) => {
               e.stopPropagation();
               if (hasClipboard) pasteNode(node.id);
               else addNode(node.id);
             }}
-            className={`w-6 h-6 rounded-md flex items-center justify-center text-sm font-bold transition-all ${
+            className={`w-6 h-6 max-lg:w-9 max-lg:h-9 max-lg:text-base rounded-md flex items-center justify-center text-sm font-bold transition-all ${
               hasClipboard
                 ? 'bg-blue-100 text-blue-600 hover:bg-blue-200'
                 : 'bg-[#00A651]/20 text-[#00A651] hover:bg-[#00A651]/30'
@@ -70,7 +71,7 @@ function TreeNodeComponent({ node, onSelect, selectedId, depth, canMoveUp = fals
               <button
                 onClick={(e) => { e.stopPropagation(); if (canMoveUp) moveNode(node.id, 'up'); }}
                 disabled={!canMoveUp}
-                className={`w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold transition-all ${
+                className={`w-6 h-6 max-lg:w-9 max-lg:h-9 max-lg:text-base rounded-md flex items-center justify-center text-xs font-bold transition-all ${
                   canMoveUp
                     ? 'bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer'
                     : 'bg-gray-50 text-gray-300 cursor-not-allowed'
@@ -82,7 +83,7 @@ function TreeNodeComponent({ node, onSelect, selectedId, depth, canMoveUp = fals
               <button
                 onClick={(e) => { e.stopPropagation(); if (canMoveDown) moveNode(node.id, 'down'); }}
                 disabled={!canMoveDown}
-                className={`w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold transition-all ${
+                className={`w-6 h-6 max-lg:w-9 max-lg:h-9 max-lg:text-base rounded-md flex items-center justify-center text-xs font-bold transition-all ${
                   canMoveDown
                     ? 'bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer'
                     : 'bg-gray-50 text-gray-300 cursor-not-allowed'
@@ -93,7 +94,7 @@ function TreeNodeComponent({ node, onSelect, selectedId, depth, canMoveUp = fals
               </button>
               <button
                 onClick={(e) => { e.stopPropagation(); copyNode(node.id); }}
-                className={`w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold transition-all ${
+                className={`w-6 h-6 max-lg:w-9 max-lg:h-9 max-lg:text-base rounded-md flex items-center justify-center text-xs font-bold transition-all ${
                   isCopiedSource
                     ? 'bg-blue-200 text-blue-700 ring-1 ring-blue-400'
                     : 'bg-indigo-50 text-indigo-500 hover:bg-indigo-100'
@@ -104,7 +105,7 @@ function TreeNodeComponent({ node, onSelect, selectedId, depth, canMoveUp = fals
               </button>
               <button
                 onClick={(e) => { e.stopPropagation(); removeNode(node.id); }}
-                className="w-6 h-6 rounded-md bg-red-100 text-red-500 hover:bg-red-200 flex items-center justify-center text-xs font-bold transition-all"
+                className="w-6 h-6 max-lg:w-9 max-lg:h-9 max-lg:text-base max-lg:ml-3 rounded-md bg-red-100 text-red-500 hover:bg-red-200 flex items-center justify-center text-xs font-bold transition-all"
                 title="刪除節點"
               >
                 ×
@@ -205,10 +206,45 @@ export default function TreeView() {
     }
   }, [tree, findNode]);
 
+  // 窄螢幕（<lg）編輯面板排在樹的下方：選取節點後把面板捲到可見處，關閉後捲回樹，使用者才看得到編輯結果。
+  const treeAreaRef = useRef<HTMLDivElement>(null);
+  const editorRef = useRef<HTMLDivElement>(null);
+  const selectedId = selectedNode?.id ?? null;
+  const isNarrow = () => window.matchMedia('(max-width: 1023px)').matches;
+  useEffect(() => {
+    if (selectedId && isNarrow()) {
+      editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [selectedId]);
+  const handleClose = () => {
+    setSelectedNode(null);
+    if (isNarrow()) treeAreaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+
+  // 樹比容器寬時顯示「可左右滑動」提示（只在窄螢幕、且確實有橫向溢出時）
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const [overflowX, setOverflowX] = useState(false);
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const check = () => setOverflowX(el.scrollWidth > el.clientWidth + 1);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => ro.disconnect();
+  }, [tree]);
+
   return (
     <div className="flex flex-col lg:flex-row gap-6 items-start">
       {/* Tree Area */}
-      <div className="flex-1 w-full overflow-auto">
+      <div className="flex-1 w-full min-w-0" ref={treeAreaRef}>
+        {overflowX && (
+          <p className="pdf-hide lg:hidden mb-2 text-center text-xs text-gray-500" aria-hidden="true">
+            ← 樹狀圖可左右滑動 →
+          </p>
+        )}
+        <div className="overflow-auto" ref={scrollerRef}>
         {clipboard && (
           <div className="pdf-hide mb-3 flex items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm text-blue-700">
             <span>
@@ -234,13 +270,14 @@ export default function TreeView() {
             depth={0}
           />
         </div>
+        </div>
       </div>
 
       {/* Editor Panel */}
-      <div className="w-full lg:w-72 shrink-0">
+      <div className="w-full lg:w-72 shrink-0" ref={editorRef}>
         <NodeEditor
           node={selectedNode}
-          onClose={() => setSelectedNode(null)}
+          onClose={handleClose}
         />
       </div>
     </div>

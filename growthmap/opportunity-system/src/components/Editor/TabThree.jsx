@@ -13,14 +13,14 @@ const CURRENCIES = ['TWD', 'USD', 'CNY', 'EUR', 'JPY'];
 function RatingDots({ value, onChange }) {
   const v = Number(value) || 0;
   return (
-    <div className="flex gap-1" role="radiogroup" aria-label="評分">
+    <div className="flex gap-1 max-xl:gap-1.5" role="radiogroup" aria-label="評分">
       {Array.from({ length: RATING_MAX }, (_, i) => i + 1).map((n) => (
         <button
           key={n}
           type="button"
           aria-label={`${n} 分`}
           onClick={() => onChange(v === n ? 0 : n)}
-          className={`w-7 h-7 rounded-md border text-xs font-semibold transition-colors ${
+          className={`w-7 h-7 max-xl:w-9 max-xl:h-9 rounded-md border text-xs font-semibold transition-colors ${
             v >= n
               ? 'bg-emerald-600 border-emerald-600 text-white'
               : 'bg-white/30 border-gray-200/60 text-gray-400 hover:border-emerald-300'
@@ -35,10 +35,10 @@ function RatingDots({ value, onChange }) {
 
 function QuadrantHeader({ num, color, title, rating, onRating }) {
   return (
-    <div className="flex items-center justify-between mb-4 gap-2">
-      <h3 className="text-sm font-bold text-gray-800 flex items-center min-w-0">
+    <div className="flex flex-wrap items-center justify-between mb-4 gap-x-2 gap-y-2">
+      <h3 className="text-sm font-bold text-gray-800 flex items-center min-w-0 max-sm:basis-full">
         <span className={`shrink-0 w-6 h-6 rounded-full ${color} text-white text-xs flex items-center justify-center mr-2`}>{num}</span>
-        <span className="truncate">{title}</span>
+        <span className="min-w-0 break-words">{title}</span>
       </h3>
       <RatingDots value={rating} onChange={onRating} />
     </div>

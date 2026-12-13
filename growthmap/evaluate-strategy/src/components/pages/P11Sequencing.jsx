@@ -65,10 +65,10 @@ export default function P11Sequencing({ ctx }) {
             <table className="w-full min-w-[640px] text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
-                  <th className="py-2 pr-2 font-medium">策略方案</th>
-                  <th className="w-24 py-2 pr-2 font-medium">起始年</th>
-                  <th className="w-24 py-2 pr-2 font-medium">結束年</th>
-                  <th className="py-2 pr-2 font-medium">須待完成（相依）</th>
+                  <th className="py-2 pr-2 font-medium max-xl:w-28 max-xl:min-w-28 max-xl:max-w-28">策略方案</th>
+                  <th className="w-24 py-2 pr-2 font-medium max-xl:w-20 max-xl:min-w-20">起始年</th>
+                  <th className="w-24 py-2 pr-2 font-medium max-xl:w-20 max-xl:min-w-20">結束年</th>
+                  <th className="py-2 pr-2 font-medium max-xl:min-w-[28rem]">須待完成（相依）</th>
                   <th className="py-2 font-medium">時間軸</th>
                 </tr>
               </thead>
@@ -77,7 +77,7 @@ export default function P11Sequencing({ ctx }) {
                   const seq = p.sequencing || { startYear: 1, endYear: 1, dependsOn: [] };
                   return (
                     <tr key={p.id} className="border-b border-slate-100 align-middle">
-                      <td className="max-w-44 truncate py-2 pr-2 font-medium text-slate-800">{p.name || '未命名'}</td>
+                      <td title={p.name || undefined} className="max-w-44 truncate py-2 pr-2 font-medium text-slate-800 max-xl:w-28 max-xl:min-w-28 max-xl:max-w-28 max-xl:whitespace-normal max-xl:break-words">{p.name || '未命名'}</td>
                       <td className="py-2 pr-2">
                         <NumInput disabled={disabled} value={seq.startYear} ariaLabel={`${p.name || '方案'} 起始年`}
                           onCommit={(v) => patchSeq(p, { startYear: Math.max(1, Math.min(years, Math.round(v) || 1)) })} />
@@ -87,9 +87,9 @@ export default function P11Sequencing({ ctx }) {
                           onCommit={(v) => patchSeq(p, { endYear: Math.max(1, Math.min(years, Math.round(v) || 1)) })} />
                       </td>
                       <td className="py-2 pr-2">
-                        <div className="flex flex-wrap gap-1.5">
+                        <div className="flex flex-wrap gap-1.5 max-xl:grid max-xl:grid-cols-2">
                           {plays.filter((x) => x.id !== p.id).map((x) => (
-                            <label key={x.id} className="flex items-center gap-1 rounded bg-slate-50 px-1.5 py-0.5 text-[11px] text-slate-600">
+                            <label key={x.id} className="flex items-center gap-1 rounded bg-slate-50 px-1.5 py-0.5 text-[11px] text-slate-600 max-xl:min-w-0 max-xl:gap-1.5 max-xl:break-words max-xl:py-1">
                               <input type="checkbox" disabled={disabled}
                                 checked={(seq.dependsOn || []).includes(x.id)}
                                 onChange={(e) => patchSeq(p, {

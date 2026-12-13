@@ -31,7 +31,7 @@ function ListEditor({ title, required, items, onChange, placeholder, accent }) {
         <button
           type="button"
           onClick={add}
-          className={`text-xs font-medium px-3 py-1.5 rounded-lg border transition-colors ${accent} `}
+          className={`text-xs font-medium px-3 py-1.5 max-lg:py-2.5 rounded-lg border transition-colors ${accent} `}
         >
           + 新增一條
         </button>
@@ -53,7 +53,7 @@ function ListEditor({ title, required, items, onChange, placeholder, accent }) {
               type="button"
               onClick={() => remove(i)}
               aria-label="刪除"
-              className="shrink-0 text-gray-300 hover:text-red-500 transition-colors mt-2"
+              className="shrink-0 text-gray-300 hover:text-red-500 transition-colors mt-2 max-lg:mt-0 max-lg:-mx-2 max-lg:p-2"
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -306,14 +306,14 @@ export default function ToolAnalysis() {
         />
       </main>
 
-      <footer className="glass-header sticky bottom-0 px-6 py-4">
+      <footer className={`glass-header sticky bottom-0 px-6 py-4 ${isAiEnabled() ? 'max-xl:pr-24' : ''}`}>
         <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
           <span className="text-xs text-gray-400">
             {isCompleted ? '此工具分析已完成，可隨時續編。' : '填寫後標記完成，供增長機會引用。'}
           </span>
           <button
             onClick={handleComplete}
-            className="inline-flex items-center px-5 py-2.5 bg-emerald-600 text-white font-semibold rounded-lg shadow hover:bg-emerald-700 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
+            className="inline-flex shrink-0 items-center whitespace-nowrap px-5 py-2.5 bg-emerald-600 text-white font-semibold rounded-lg shadow hover:bg-emerald-700 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
           >
             {isCompleted ? '更新完成內容' : '標記完成'}
           </button>

@@ -133,7 +133,7 @@ export default function P02Longlist({ ctx }) {
             <thead>
               <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
                 <th className="py-2 pr-2 font-medium">No</th>
-                <th className="py-2 pr-2 font-medium">增長機會（長清單）</th>
+                <th className="py-2 pr-2 font-medium max-xl:sticky max-xl:left-0 max-xl:z-10 max-xl:w-40 max-xl:min-w-40 max-xl:max-w-40 max-xl:bg-white">增長機會（長清單）</th>
                 <th className="py-2 pr-2 font-medium">來源工具</th>
                 <th className="py-2 pr-2 font-medium">TAM</th>
                 <th className="py-2 pr-2 font-medium">SAM</th>
@@ -149,9 +149,9 @@ export default function P02Longlist({ ctx }) {
                 return (
                   <tr key={o.id} className={`border-b border-slate-100 align-top ${o.excluded?.flag ? 'opacity-50' : ''}`}>
                     <td className="py-2 pr-2 tabular-nums text-slate-500">{o.no}</td>
-                    <td className="py-2 pr-2">
+                    <td className="py-2 pr-2 max-xl:sticky max-xl:left-0 max-xl:z-10 max-xl:w-40 max-xl:min-w-40 max-xl:max-w-40 max-xl:bg-white">
                       <TextInput value={o.opportunityName} disabled={!ctx.editable} ariaLabel={`機會 ${o.no} 增長機會描述`}
-                        onCommit={(v) => patchOpp(o, { opportunityName: v })} className="min-w-64" />
+                        onCommit={(v) => patchOpp(o, { opportunityName: v })} className="min-w-64 max-xl:min-w-0" />
                       {f.gr1 && <div className="mt-1"><GuardBadge code="GR-1" reason={f.gr1Reason || checkGr1(o.opportunityName).reason} /></div>}
                     </td>
                     <td className="max-xl:min-w-24 max-w-40 py-2 pr-2 text-xs text-slate-500">
@@ -187,9 +187,9 @@ export default function P02Longlist({ ctx }) {
                             <Chip tone="warn" title="第三堂已修正這個機會，與本頁目前的內容不同">上游已修正</Chip>
                             {ctx.editable && (
                               <>
-                                <button type="button" className="text-[11px] text-indigo-600 hover:underline"
+                                <button type="button" className="text-[11px] text-indigo-600 hover:underline max-xl:min-h-9 max-xl:px-1.5"
                                   onClick={() => applyUpstreamUpdate(project.id, o)}>套用上游</button>
-                                <button type="button" className="text-[11px] text-slate-500 hover:underline"
+                                <button type="button" className="text-[11px] text-slate-500 hover:underline max-xl:min-h-9 max-xl:px-1.5"
                                   onClick={() => dismissUpstreamUpdate(project.id, o)}>保留本地</button>
                               </>
                             )}
@@ -248,7 +248,7 @@ function Notice({ text }) {
 function FilterChip({ active, onClick, label }) {
   return (
     <button type="button" onClick={onClick}
-      className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+      className={`rounded-full border px-3 py-1 text-xs font-medium transition max-xl:min-h-9 ${
         active ? 'border-indigo-500 bg-indigo-600 text-white' : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
       }`}>
       {label}

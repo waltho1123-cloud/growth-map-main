@@ -98,7 +98,7 @@ export default function P17Board({ ctx }) {
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-5">
         {STEPS.map((s) => (
           <div key={s.key} className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
-            <button type="button" onClick={() => navigate(s.path)} className="mb-1 flex w-full items-center justify-between text-left">
+            <button type="button" onClick={() => navigate(s.path)} className="mb-1 flex w-full items-center justify-between text-left max-xl:min-h-9">
               <span className="text-[13px] font-semibold text-slate-800">{s.label}</span>
               <span className={`h-2 w-2 rounded-full ${stepStatus[s.key] ? 'bg-emerald-500' : 'bg-slate-300'}`} />
             </button>
@@ -106,7 +106,7 @@ export default function P17Board({ ctx }) {
               {MATURITY.map((pct) => (
                 <button key={pct} type="button" disabled={!ctx.editable}
                   onClick={() => setMaturity(s.key, maturity[s.key] === pct ? null : pct)}
-                  className={`flex-1 rounded py-1 text-[11px] font-semibold transition ${
+                  className={`flex-1 rounded py-1 text-[11px] font-semibold transition max-xl:min-h-9 ${
                     maturity[s.key] === pct
                       ? pct >= 90 ? 'bg-emerald-600 text-white' : pct >= 70 ? 'bg-indigo-600 text-white' : 'bg-amber-500 text-white'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200' /* slate-600：slate-100 底上 5.9:1 */
@@ -133,7 +133,7 @@ export default function P17Board({ ctx }) {
                     <span className="truncate text-sm text-slate-700">{t.text}</span>
                   </span>
                   <span className="flex shrink-0 items-center gap-2">
-                    {t.owner && <span className="text-[10px] text-slate-500">{t.owner}</span>}
+                    {t.owner && <span className="text-[11px] text-slate-500">{t.owner}</span>}
                     {t.comment
                       ? <Btn kind="ghost" onClick={() => openComments()}>查看</Btn>
                       : t.path && <Btn kind="ghost" onClick={() => navigate(t.path)}>前往</Btn>}
@@ -155,7 +155,7 @@ export default function P17Board({ ctx }) {
                   <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-300" />
                   <span className="min-w-0">
                     <span className={`block text-sm leading-snug ${t.tone === 'warn' ? 'text-amber-700' : 'text-slate-700'}`}>{t.text}</span>
-                    <span className="text-[10px] text-slate-500">{fmtTime(t.at)}</span>
+                    <span className="text-[11px] text-slate-500">{fmtTime(t.at)}</span>
                   </span>
                 </div>
               ))}

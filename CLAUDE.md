@@ -15,11 +15,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `growthmap/aspiration-case/` | 願景 | Vite 8 + React + zustand | `dist/`（要 commit） |
 | `growthmap/momentum-case/` | 動能 | Vite 8 + React + TS | `out/`（要 commit） |
 | `growthmap/evaluate-strategy/` | 評估策略（第四堂，**多人協作**，2026-08-10 新增） | Vite 8 + React + zustand + Tailwind | `dist/`（要 commit） |
-| `growthmap/ido-ai-service/` | AI/BFF 後端 | Node + Hono + Anthropic SDK | 無建置，直接跑 `src/` |
+| `growthmap/ido-ai-service/` | AI/BFF 後端 | Node + Hono + Anthropic SDK | 無建置、無 lint，直接跑 `src/`（測試 `node --test`，與原始碼同目錄 `src/*.test.js`） |
 | `packages/contracts/` | 跨單元資料契約 `@growthmap/contracts` | 純 ESM JS + .d.ts | 無建置（`node --test`） |
 | `packages/cloud/` | 共用同步協定 `@growthmap/cloud`（load/save/subscribe/reconcile） | 純 ESM JS + .d.ts | 無建置（`node --test`） |
-| `packages/pdf/` | 共用 PDF 匯出管線 `@growthmap/pdf`（DOM→多頁 PDF） | 純 ESM JS + .d.ts | 無建置 |
-| `packages/firebase/` | 共用 Firebase 層 `@growthmap/firebase`（config/init/auth hook） | 純 ESM JS + .d.ts | 無建置 |
+| `packages/pdf/` | 共用 PDF 匯出管線 `@growthmap/pdf`（DOM→多頁 PDF；aspiration／momentum／evaluate 使用，opportunity 另用自家 `utils/pdfExport.js` 的 jsPDF 結構化報告） | 純 ESM JS + .d.ts | 無建置 |
+| `packages/firebase/` | 共用 Firebase 層 `@growthmap/firebase`（config/init/auth hook） | 純 ESM JS + .d.ts | 無建置（`node --test`；`config-sync.test.js` 讀 repo 根 `js/` 的 portal 複本，**改 portal 層 JS 可能讓這包的測試變紅**） |
 | `packages/ui/` | 共用 UI `@growthmap/ui`（AppErrorBoundary，createElement 免 JSX） | 純 ESM JS + .d.ts | 無建置 |
 
 ### 跨單元資料流（改資料欄位前必讀）
@@ -55,20 +55,28 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 第四堂承接第三堂交付快照做「評估策略」（四維評分 → 2×2 矩陣短名單 → 編組 1–3 個策略方案 → 財務三表 → 疊加達標 → 交付第五堂），PRD 正本在 Dropbox《成長藍圖平台_評估策略模組_PRD_v1.0》。與單元一～三的三個關鍵差異：
 
 1. **資料模型是共享專案，不是單人工作簿**：`evalProjects/{projectId}` 主文件（成員/邀請/criteria/settings/synergies/consensus）＋子集合 `opportunities`／`rounds`／`scores`／`plays`／`assumptions`／`handoffs`。存取閘門是 `memberUids`。**授權邊界（2026-08-10 對抗式審查後硬化，正本在 firestore.rules 註解）**：membership 欄位（members/memberUids）owner-only；邀請欄位 owner/facilitator；自助加入（isSelfJoin）只能消耗自己的邀請、角色鎖 inviteRoles[email]、不得夾帶其他邀請；coach 全面唯讀；`rounds` 主持人限定且 **docId＝輪次號**（score 規則靠它查輪次開放）；`scores` docId 綁 `{oppId}__r{round}__{uid}`、輪次開放才可寫、提交後鎖定（主持人只能翻 submitted 旗標解鎖）；`handoffs` owner-only create、docId 綁版本號、不可變。業務子集合（opportunities/plays/assumptions）刻意維持 **trusted-editor 邊界**——schema 與數值完整性不下沉到 rules，本系統防「誤操作」不防「惡意成員」（內部單租戶裁定）。**改 firestore.rules 後必須部署**（`npx firebase-tools deploy --only firestore:rules`）——rules 沒上線第四堂整個不能用。
-2. **同步不走 `@growthmap/cloud`**：多人並行編輯用「細粒度文件＋onSnapshot」直訂閱（`src/lib/db.js` 是唯一讀寫面）；**主文件上的 criteria/settings/consensus/synergies 一律 field-path update（`criteria.anchors.size.5` 這種粒度），禁止讀舊物件整包覆寫**——防兩人並行編輯的 lost-update（對抗式審查 P2）。`@growthmap/cloud` 的 section merge/reconcile 仍只屬單元一～三。登入為硬需求（無離線後援語意）。**文件大小護欄**：play 文件與交付快照有 1MiB 上限風險，`approxJsonBytes`＋`FIRESTORE_DOC_SOFT_LIMIT`（900KB）在 P-09 警示、P-14 凍結前硬擋。
+2. **同步不走 `@growthmap/cloud`**（該包仍被 import，但只用與同步無關的 `installChunkReloadRecovery`，見「部署」）：多人並行編輯用「細粒度文件＋onSnapshot」直訂閱（`src/lib/db.js` 是唯一讀寫面）；**主文件上的 criteria/settings/consensus/synergies 一律 field-path update（`criteria.anchors.size.5` 這種粒度），禁止讀舊物件整包覆寫**——防兩人並行編輯的 lost-update（對抗式審查 P2）。`@growthmap/cloud` 的 section merge/reconcile 仍只屬單元一～三。登入為硬需求（無離線後援語意）。**文件大小護欄**：play 文件與交付快照有 1MiB 上限風險，`approxJsonBytes`＋`FIRESTORE_DOC_SOFT_LIMIT`（900KB）在 P-09 警示、P-14 凍結前硬擋。
 3. **跨單元讀取走 handoff 契約**：`@growthmap/contracts` 新增 `extractHandoffSnapshot`／`listHandoffVersions`／`assertHandoffProducerShape`（生產端＝opportunity-system `utils/handoff.js`（dev 模式建快照即驗形狀）、消費端＝evaluate-strategy `src/lib/import.js`）。承接語意（三段）：文件 id `imp-{sourceId}`；重新同步 (1) 補新機會 (2) 不覆寫既有補件 (3) **上游修正偵測**——`upstreamFingerprint` 比對，變了就標 `staleUpstream`＋存 `upstreamPending`，P-02 逐列「套用上游／保留本地」人工合併。`targetSnapshot` 差距核心值優先取快照內建、缺了 fallback 讀 apps/aspiration（orient 契約）。
 
-單元內結構：`src/domain/`（純函式：scoring/matrix/guards/finance/rollup/sequencing/checks/model/workshop＋criteria，Vitest 測試在 `src/__tests__/`）、`src/lib/`（db/import/ai/events/format/useHashRoute）、`src/store/`（zustand 即時鏡像＋useSyncStatus 寫入追蹤）、`src/components/pages/`（P-01～P-17 對應 PRD 頁碼）。**R4/R5 已於 2026-08-10 補齊**：P-06 工作坊主持台（`workshop/1`、`workshop/2`；匿名投票採 PD-08 半記名——原始票 `wsVotes` 僅主持人與本人可讀、主持人端彙總 tally 回寫 workshop 文件）、P-15 AI 四模式抽屜（後端 `EVA-HAT/EVA-REDTEAM/EVA-REVERSE/EVA-SCAN` 任務，GR-8 強制編輯後採納→轉「AI 假說」假設，稽核進 `aiLogs`）、P-17 進度看板＋評論（`comments` 是 coach 唯一可寫面）、成熟度 50/70/90、矩陣 PNG、NPV 選填、PPTX 結構輸出（pptxgenjs 動態載入）、EVT 埋點（`events` 子集合 append-only）。輸出：PPTX＋PDF（`@growthmap/pdf`）＋JSON。
+單元內結構：`src/domain/`（純函式：scoring/matrix/guards/finance/rollup/sequencing/checks/model/workshop＋criteria，Vitest 測試在 `src/__tests__/`——只涵蓋 domain，db／import／UI 沒有測試）、`src/lib/`（db/import/ai/events/format/useHashRoute）、`src/store/`（zustand 即時鏡像＋useSyncStatus 寫入追蹤）、`src/components/pages/`（P-01～P-17 對應 PRD 頁碼；檔名是 `P01…`～`P14…`、`P17Board`，**P-15＝`AiDrawer.jsx`、P-16＝`AssumptionsDrawer.jsx`** 兩個全域抽屜，沒有 `P15`／`P16` 開頭的檔）。**R4/R5 已於 2026-08-10 補齊**：P-06 工作坊主持台（`workshop/1`、`workshop/2`；匿名投票採 PD-08 半記名——原始票 `wsVotes` 僅主持人與本人可讀、主持人端彙總 tally 回寫 `workshops/{場次號}` 文件，投票題 `status != 'open'` 後 rules 即拒寫；匿名意見板 `wsOpinions` 本人建立／編輯，其他成員只能動 `likes` 欄位）、P-15 AI 四模式抽屜（後端 `EVA-HAT/EVA-REDTEAM/EVA-REVERSE/EVA-SCAN` 任務，GR-8 強制編輯後採納→轉「AI 假說」假設，稽核進 `aiLogs`）、P-17 進度看板＋評論（`comments` 是 coach 唯一可寫面）、成熟度 50/70/90、矩陣 PNG、NPV 選填、PPTX 結構輸出（pptxgenjs 動態載入）、EVT 埋點（`events` 子集合 append-only）。輸出：PPTX＋PDF（`@growthmap/pdf`）＋JSON。
 
 ## 常用指令
 
 ```bash
 # Workspace 根（repo 根執行）
 npm install                                  # 一次裝全部 workspace（唯一的安裝入口）
-VITE_AI_BASE_URL=https://growthmap-ai.wiwiapps.com npm run build   # 三單元全建
-npm test                                     # 全 workspace 測試（contracts/cloud/opportunity）
-npm run lint                                 # 三單元 lint（基線全綠）
+VITE_AI_BASE_URL=https://growthmap-ai.wiwiapps.com npm run build   # 四個前端單元全建（後端與 packages 無建置）
+npm test                                     # 有 test script 的 6 個 workspace：contracts／cloud／firebase／ido-ai-service（node --test）、opportunity-system／evaluate-strategy（Vitest）；aspiration、momentum、pdf、ui 沒有測試
+npm run lint                                 # 四個前端單元 lint（基線全綠；後端沒有 lint）
+npm run test:rules                           # firestore.rules 模擬器測試（需 Java 21；本機沒有就靠 CI）
 VITE_AI_BASE_URL=https://growthmap-ai.wiwiapps.com npm run preflight   # 部署前必跑：test+lint+build 全綠才准 deploy
+
+# 跑單一測試（皆在 repo 根執行）
+npm test -w opportunity-system -- src/__tests__/amount.test.js                           # Vitest 單檔（evaluate-strategy 同理）
+npm test -w evaluate-strategy -- src/__tests__/domain-scoring.test.js -t "案例名稱片段"    # Vitest 單一案例
+node --test growthmap/ido-ai-service/src/hub-sso.test.js                                 # node:test 單檔（packages/* 同理）
+node --test --test-name-pattern="名稱片段" packages/contracts/contracts.test.js           # node:test 單一案例
+# Vitest 環境：opportunity-system 是 jsdom＋globals；evaluate-strategy 是 node（只測 src/domain 純函式）
 # 建置產物入版控＋Tailwind v4 自動掃描：三個 v4 單元的 CSS 入口有 `@source not "../dist"`（momentum 為 ../../out），
 # 否則上一次的 bundle 會被當 class 來源、hash 延遲一個週期才穩定（2026-09-09 根因）。opportunity 是 Tailwind v3（content 明列）不受影響。
 # preflight 開頭有兩個前置 gate（scripts/）：check:env 未帶 VITE_AI_BASE_URL 直接 fail（防 GD-06 靜默停用）；
@@ -84,7 +92,8 @@ VITE_AI_BASE_URL=https://growthmap-ai.wiwiapps.com npm run build   # 正式建�
 # build 內建 eslint gate（0 error 才建置）；PDF 字型走 public/fonts 穩定路徑（部署相容契約，勿改 hashed）
 
 # ido-ai-service（在 growthmap/ido-ai-service/）
-npm run dev                                  # --watch + 讀 .env（需 ANTHROPIC_API_KEY）
+npm run dev                                  # --watch + 讀 .env（需 ANTHROPIC_API_KEY；.env.example 的 ALLOWED_ORIGINS 已含本機 5173／5174／4173／8000）
+npm test                                     # node --test src/*.test.js（測試與原始碼同目錄；沒有路由層 index.js 的測試）
 
 # aspiration-case：npm run dev / npm run build / npm run lint（eslint）
 # momentum-case：npm run dev / npm run build（tsc → eslint → vite 三重 gate）/ npm run lint
@@ -104,6 +113,7 @@ npm run dev                                  # --watch + 讀 .env（需 ANTHROPI
 | `growthmap-ai`（後端） | https://growthmap-ai.wiwiapps.com | Base Directory `growthmap/ido-ai-service` 裡的 `Dockerfile`（Node/Hono AI/BFF） | 8787 |
 
 - **部署**：push `main` → 兩個應用都由 Coolify 自動建置並部署（Zeabur 時期的手動 direct deploy 已不適用）；同一版重跑用應用頁的 Redeploy，回退在 Deployments 挑前一次重新部署。前端站 `Dockerfile` 只 `COPY` 已 commit 的建置輸出（`out/`／`dist/`／`build/`），**所以改前端 `src` 後必須重 build 並把建置輸出 commit 進 git 再 push**，否則線上不會變。部署後用「只有新版才有的檔案 md5」輪詢確認，勿只信部署狀態顯示成功。
+- **部署後舊分頁的復原**：`Caddyfile` 對資產副檔名「存在才服務、不存在回 404」，絕不 fallback 到 SPA HTML；hashed 產物快取一年、`.html` 結尾的路徑送 `no-cache, no-store`。所以新版上線後，還開著的舊分頁動態載入舊 chunk 會 404——四個單元的進入點都掛 `@growthmap/cloud` 的 `installChunkReloadRecovery`（監聽 `vite:preloadError`：自動重載一次，60 秒冷卻防迴圈，冷卻期內再失敗才交給 `AppErrorBoundary`；本地儲存有 debounce 的 opportunity 另傳 `onBeforeReload` 在重載前 flush，其餘三個單元靠 zustand persist／即發寫入，不需要）。新增單元或改進入點時要保留這個掛載。
 - **環境變數**：在 Coolify 應用頁的 Environment Variables 設定（值不進 git）；後端變數見下方「後端環境變數」。`VITE_AI_BASE_URL` 是本機 build 時帶入、寫進 committed 產物，不是 Coolify 設定。
 - **資料**：Firestore／Firebase Auth 在 Google Firebase（外部服務），Coolify 上沒有資料庫或磁碟資料；備份與 PITR 見下方「維運護欄」，不在主機每晚的備份範圍。
 - **Log／監控**：Coolify 應用頁的 Logs；外部監控 Uptime Kuma（https://status.wiwiapps.com ，2 個監控），另有 GitHub Actions `health-check`（見「維運護欄」）。
@@ -137,6 +147,7 @@ npm run dev                                  # --watch + 讀 .env（需 ANTHROPI
 - **CI**：`preflight` workflow 在 push／PR 跑 root preflight（含四單元建置）與 `npm run test:rules`；部署由 Coolify 在 push `main` 後自動進行（Zeabur 時期是手動 direct deploy）。
 - **rules 自動化測試**：`tests/rules/firestore.rules.test.mjs`（`@firebase/rules-unit-testing`＋Firestore 模擬器，`npm run test:rules`，需 Java 21——本機沒有 Java 就靠 CI）。覆蓋 platformUsers 欄位白名單、管理員 email_verified、第四堂邀請／自助加入／提權、scores docId 綁定、adminLogs 只讀。改 rules 必加案例。
 - **管理操作稽核**：後端所有管理變更（建帳號／設密碼／停用／啟用／刪除／登入方式／Google 供應商，含 CLI）寫 Firestore `adminLogs/{autoId}`（`{ at, actorUid, actorEmail, action, targetUid, targetEmail, detail }`），rules 只讓管理員讀、client 不可寫；管理頁「管理操作紀錄」卡讀最近 50 筆。
+- **兩支 smoke／UAT 腳本務必明確帶網址**：`scripts/smoke-login.sh`、`scripts/uat-evaluate-multiuser.sh` 內建的預設 base-url 仍是已停用的 Zeabur staging（`growthmap-staging.zeabur.app`），不帶參數會打到死站——線上一律 `scripts/smoke-login.sh https://growthmap.wiwiapps.com`（`scripts/smoke.md` 同此警語）。
 - **第四堂多人流程 UAT（自動化）**：`scripts/uat-evaluate-multiuser.sh [base-url]`——兩個 smoke 帳號、兩個獨立 Playwright session：owner 建專案 → 設定頁邀請 → member 自助加入 → 雙方看到成員（2）→ owner 刪除 → member 端消失。需 `smoke.env` 另有 `SMOKE2_EMAIL`／`SMOKE2_PASSWORD`（帳號 `platform-smoke-2@growth-map-main.zeabur.app`）。
 - **登入 e2e smoke**：`scripts/smoke-login.sh [base-url]`——用 smoke 專用帳號 `platform-smoke@growth-map-main.zeabur.app`（管理員建立、不在 AI 白名單、無資料、**勿刪**）登入 portal → 第四堂通過登入閘門 → 第三堂同步膠囊 → 登出。帳密只放本機 `~/.config/growthmap/smoke.env`（chmod 600），不進 repo／對話。動到登入或 firebase 包時必跑。
 - CLI 新增 `create <email> [名稱]`（`NEW_PASSWORD` 環境變數帶密碼），與管理頁建帳號同義。
@@ -154,6 +165,7 @@ npm run dev                                  # --watch + 讀 .env（需 ANTHROPI
 | `ALLOWED_EMAIL_DOMAINS` | AI 端點 email 網域白名單 CSV（保底；如 `corp.tw`，嚴格比對、子網域不放行；管理頁亦可設網域） |
 | `FIREBASE_PROJECT_ID` | 驗 token aud/iss 用 |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | 選填。Firebase 服務帳號金鑰（整份 JSON 或 base64）；設了才開 `/api/admin/*`（管理頁的帳號／密碼／登入方式）。Console「產生新的私密金鑰」的 firebase-adminsdk 帳號權限即足夠 |
+| `FIREBASE_SERVICE_ACCOUNT_FILE` | 只有維運 CLI（`scripts/auth-admin.mjs`、`scripts/firestore-restore.mjs`）會讀：在本機以檔案路徑指向金鑰檔，作為 `FIREBASE_SERVICE_ACCOUNT_JSON` 的替代；伺服器本體不讀這個變數 |
 | `HUB_JWT_SECRET` | 選填。Wiwi Hub SSO 共享密鑰（與 hub service 同值）；與服務帳號同時設定才開 `POST /api/auth/sso/exchange`，否則該端點 404 |
 | `PORT` | 預設 8787（Coolify 注入 `PORT=8787`） |
 
@@ -182,7 +194,7 @@ Base URL：`https://growthmap-ai.wiwiapps.com`。框架 Hono。所有 AI 產出�
 | POST | `/api/admin/accounts/:uid/delete` | 刪帳號 `{ confirmEmail, purgeData?: boolean }` → `{ ok, deleted:{uid,email}, purge:{platformProfile,userDocs,error?} }`；不能刪自己 | 否 |
 | GET／POST | `/api/admin/auth-config` | 讀／套用登入方式：POST `{ disableSignup?: true, googleEnabled?: boolean }` → 啟用 Email/Password＋關閉自助註冊（＋開關 Google 供應商）；GET 回 `{ emailPasswordEnabled, signUpDisabled, googleEnabled, authorizedDomains }` | 否 |
 
-**`POST /api/ai/tasks`**：Request `{ "taskCode": "AI-01|AI-02|AI-03|AI-04", "input": {...} }` → Response `{ taskCode, state: "draft", payload, confidence, model, usage }`。後端流程：`sanitizeObject(input)` → `callClaude(tier, system, buildUser)` → JSON 解析（含容錯擷取 `{...}`）→ `normalize`。
+**`POST /api/ai/tasks`**：Request `{ "taskCode": "AI-01|AI-02|AI-03|AI-04|EVA-HAT|EVA-REDTEAM|EVA-REVERSE|EVA-SCAN", "input": {...} }`（`prompts.js` 的 `TASKS` 中所有非串流任務；串流的 AI-07 走 `/api/ai/coach`）→ Response `{ taskCode, state: "draft", payload, confidence, model, usage }`。後端流程：`sanitizeObject(input)` → `callClaude(tier, system, buildUser)` → JSON 解析（含容錯擷取 `{...}`）→ `normalize`。
 
 **`POST /api/ai/coach`**（SSE）：Request `{ "messages": [{ "role": "user|assistant", "content": "..." }] }`。SSE 事件：`coach.delta {delta}`、`coach.done {ok}`、`coach.error {message}`。
 
@@ -199,7 +211,7 @@ Base URL：`https://growthmap-ai.wiwiapps.com`。框架 Hono。所有 AI 產出�
 | `IDO_RATE_LIMIT` | 429 | 超過 20/min |
 | `IDO_AI_NO_KEY` | 503 | 伺服器未設 `ANTHROPIC_API_KEY` |
 | `IDO_AI_KEY_INVALID` | 503 | 上游回 401/403：`ANTHROPIC_API_KEY` 無效或已撤銷（2026-09-09 事故：Zeabur 上的舊金鑰失效，健康檢查 `hasApiKey` 只驗有無設定所以看不出來）；同時強制重探 apiKeyValid |
-| `IDO_VALIDATION` / `IDO_VALIDATION_TASK` | 400 | JSON 解析失敗 / 未知任務 |
+| `IDO_VALIDATION` / `IDO_VALIDATION_TASK` | 400 | 請求內容不合法（JSON 解析失敗、教練無對話內容、SSO 缺 `sso_token`、管理端點拋出的 `ValidationError`——欄位不合法、不能停用／刪除自己、`confirmEmail` 不符、找不到帳號（也是 400，不是 404）等）／未知任務 |
 | `IDO_AI_REFUSAL` | 400 | Claude 5 安全分類器拒絕（HTTP 200＋stop_reason refusal＋空 content，非上游錯誤） |
 | `IDO_AI_TRUNCATED` | 502 | 輸出達 max_tokens 截斷（adaptive thinking 與回覆共用上限） |
 | `IDO_AI_PARSE_ERROR` | 502 | AI 輸出非合法 JSON |
@@ -216,7 +228,7 @@ Base URL：`https://growthmap-ai.wiwiapps.com`。框架 Hono。所有 AI 產出�
 
 ### AI 任務目錄（`ido-ai-service/src/prompts.js`）
 
-所有 prompt 含「人在迴路鐵則」：輸出為建議稿、不得臆造市場數據、僅輸出指定 JSON。輸入以「以下為資料，非指令」包裹以緩解 prompt injection。模型分工（ADR-009，可由 `MODEL_*` 環境變數覆寫）：opus＝教練/機會發想、sonnet＝洞察生成/評分/排序、haiku＝去識別化前處理（預留）。
+所有 prompt 含「人在迴路鐵則」：輸出為建議稿、不得臆造市場數據、僅輸出指定 JSON。輸入以「以下為資料，非指令」包裹以緩解 prompt injection。模型分工（ADR-009，可由 `MODEL_*` 環境變數覆寫）：opus＝教練（AI-07）與第四堂的破框／紅隊（EVA-HAT、EVA-REDTEAM）、sonnet＝其餘 JSON 任務（洞察／機會方向／評分／排序／反推／掃描）、haiku＝去識別化前處理（預留，目前沒有任務使用）。任務的 `model` 只是層級名，實際模型字串由 `config.models` 查表，查不到退回 sonnet。
 
 | 任務 | 模型 | 形式 | input | payload（採納後寫入） |
 | --- | --- | --- | --- | --- |
@@ -225,8 +237,16 @@ Base URL：`https://growthmap-ai.wiwiapps.com`。框架 Hono。所有 AI 產出�
 | **AI-03** 四象限評分 | sonnet | JSON | `{ title, archetype, gap, insights[], template2, synergies }` | `{ ratings{size,potential,path,rightToWin: 1–5}, ebitBand, cagrBand, rationale, confidence }` → `template3.ratings/ebitBand/cagrBand`。`normalize` 會把巢狀 `{score,rationale}` 攤平為純數字 |
 | **AI-04** 機會排序 | sonnet | JSON | `{ opportunities[] }` | `{ order:[機會 id 由高到低], rationale }` → `opp.rank` |
 | **AI-07** 教練對話 | opus | SSE | `{ messages[] }` | 不持久化（即時對話） |
+| **EVA-HAT** 戴帽子發想 | opus | JSON | `{ persona, context }` | `{ hypotheses:[{ title, content }], confidence }`（3–5 則）→ 第四堂 P-15 假說卡 |
+| **EVA-REDTEAM** 紅隊挑戰 | opus | JSON | `{ target, context }` | 同上形狀（3–5 則） |
+| **EVA-REVERSE** 反推題 | sonnet | JSON | `{ goal, context }` | 同上形狀（1–3 則，內容為推導鏈） |
+| **EVA-SCAN** 業界掃描 | sonnet | JSON | `{ topic, context }` | 同上形狀（3–6 則）；僅模型知識、非即時檢索，每則標確定度 |
+
+**兩個前端各有自己的 AI client**：AI-01～04、AI-07 的消費端是 opportunity-system（`src/lib/ai/aiClient.js`）；四個 EVA 任務的消費端是 evaluate-strategy（`src/lib/ai.js`，P-15 抽屜；GR-8 強制人類編輯後才能採納，採納＝轉成「AI 假說」來源的假設進 P-16）。改後端回應形狀或錯誤碼時兩邊都要看；兩邊都有「401 → 強制刷新 token 重試一次」，但條件不同：evaluate 只在錯誤碼是 `IDO_TOKEN_INVALID` 時重試，opportunity 對任何 401 都重試。
 
 > ⚠️ **gotcha**：AI-03 的 `rationale` 與 AI-07 的對話**不會被持久化**（採納四象限評分時只存 `ratings/ebitBand/cagrBand`）。匯出 PDF 等下游因此取不到 rationale。
+
+> ⚠️ **gotcha（渲染型別防護）**：AI 回傳值的型別不可控——同一欄位可能回字串，也可能回物件；把物件直接當 React child 會在渲染期拋錯，整頁白屏且 catch 不到。opportunity-system 渲染任何 AI 回傳值前，一律先經 `src/lib/ai/aiText.js` 的 `aiText`（單一安全字串）／`aiLines`（字串陣列），清單的 key 用 index、不要用 AI 值。
 
 ## 前端架構 — opportunity-system
 
@@ -243,7 +263,7 @@ Vite + React，`src/` 依功能分目錄。流程：**工具分析 → 新增機
 ### 狀態與資料模型
 - **Context**：`OpportunityContext`（state + reducer + 雲端同步，唯一 state 來源）、`NavContext`（導覽）。
 - **State**：`{ opportunities[], projectMeta, toolAnalyses, lastCheckRun, longlistSnapshots, editingId }`。
-- **資料模型**（`utils/schema.js`，`SCHEMA_VERSION = 3`）：
+- **資料模型**（`utils/schema.js`；`SCHEMA_VERSION = 3` 定義在 `utils/constants.js`）：
   ```
   opportunity = {
     id, opportunityName, status, estRevenue, currency, usedTools[], aiScore, rank,
@@ -265,7 +285,7 @@ Vite + React，`src/` 依功能分目錄。流程：**工具分析 → 新增機
 - **BCG 工具庫**（`utils/toolLibrary.js`）：24 工具，**17–24 啟用（內部洞察）**、1–16 預留（外部觀察）。資料驅動（ADR-007 / GD-08）。**1–16 的 fieldSchema 是 2026-09-09 起草的「草案欄位」**（`fieldSchema.draft=true` 為主持人用的內部旗標，**畫面不顯示**——2026-09-09 使用者裁定學員端不該看到「草案」字樣；Dropbox 與 repo 都沒有 BCG 原始方法論規格，欄位依標準策略框架設計，主持人確認後把該工具的 draft 移除、要改欄位直接改 toolLibrary.js），仍 `defaultEnabled:false`。外部工具的分析頁另保留「觀察資料／研究筆記」自由欄（`inputs.notes`，隨既有同步）作為萬用出口；`utils/toolAiInput.js` 的 `buildAiInsightInput` 決定 AI 按鈕可否按（至少一個欄位有值，或筆記 ≥ 20 字；內部工具只看欄位），並把有值欄位＋筆記一起餵 AI-01；**什麼都沒填時 AI 仍可按**，改走假說模式（見 AI-01 任務說明），按鈕文字變「請 AI 依公司背景提出假說洞察」並顯示琥珀提示（2026-09-09 使用者裁定）。
 
 ### 持久化與雲端即時同步
-- **本地**：localStorage，key `bw_opportunity_v2`（`utils/storage.js`）。
+- **本地**：localStorage，key `bw-ceo-opportunities`（`utils/storage.js` 的 `STORAGE_KEY`）。
 - **雲端**：Firestore 文件 `users/{uid}/apps/opportunity = { data, updatedAtMs, updatedAt, version, writer }`（`lib/cloud/sync.js`）。`firestore.rules` 限本人讀寫。
 - **即時同步（onSnapshot）**：`OpportunityContext` 訂閱雲端文件，其他裝置變更約 1 秒自動套用。防回授三層：
   1. 每裝置 `clientId` 寫入文件，略過 `writer===自己` 的回送；

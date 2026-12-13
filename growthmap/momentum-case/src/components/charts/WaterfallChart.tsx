@@ -4,6 +4,7 @@ import * as echarts from 'echarts/core';
 import { BarChart } from 'echarts/charts';
 import {
   GridComponent,
+  TitleComponent,
   TooltipComponent,
   LegendComponent,
   MarkLineComponent,
@@ -12,7 +13,7 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { DriverData } from '@/types';
 import { buildNames } from '@/lib/waterfall';
 
-echarts.use([BarChart, GridComponent, TooltipComponent, LegendComponent, MarkLineComponent, CanvasRenderer]);
+echarts.use([BarChart, GridComponent, TitleComponent, TooltipComponent, LegendComponent, MarkLineComponent, CanvasRenderer]);
 
 interface WaterfallChartProps {
   drivers: DriverData[];

@@ -79,7 +79,7 @@ export default function GrowthGapDashboard() {
             <Stat label="成長差距" value={fmtAmount(snap.growthGap)} sub={`${amountUnit(currency)} · ${gapPct.toFixed(0)}% vs 自然增長`} color="text-amber-600" />
           </div>
           {snap.companyName && (
-            <p className="text-xs text-gray-400 mt-3">資料來源：第二堂「{snap.companyName}」· 數字單位為 {amountUnit(currency)}；機會的預估年營收以「元」填寫，綜合檢查 CHK-1 會自動換算成億與成長差距比對。</p>
+            <p className="text-xs text-gray-400 mt-3 [overflow-wrap:anywhere]">資料來源：第二堂「{snap.companyName}」· 數字單位為 {amountUnit(currency)}；機會的預估年營收以「元」填寫，綜合檢查 CHK-1 會自動換算成億與成長差距比對。</p>
           )}
         </>
       ) : (

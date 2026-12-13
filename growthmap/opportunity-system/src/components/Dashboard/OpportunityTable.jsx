@@ -129,10 +129,10 @@ export default function OpportunityTable() {
                 <td className="px-3 xl:px-4 py-3 text-sm font-semibold text-gray-700 whitespace-nowrap max-lg:order-3 max-lg:p-0">
                   <span className="lg:hidden mr-1 text-xs font-normal text-gray-400">分數</span>{scoreOf(opp)}
                 </td>
-                <td className="px-3 xl:px-4 py-3 text-sm max-lg:order-4 max-lg:p-0">
+                <td className="px-3 xl:px-4 py-3 text-sm max-lg:order-4 max-lg:p-0 max-lg:min-w-0 max-lg:max-w-full">
                   <span className="lg:hidden mr-1 text-xs text-gray-400">成長槓桿</span>
                   {opp.template1.growthLever ? (
-                    <span className={`inline-flex whitespace-nowrap px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                    <span className={`inline-flex whitespace-nowrap max-lg:whitespace-normal max-lg:[overflow-wrap:anywhere] px-2.5 py-0.5 rounded-full text-xs font-medium ${
                       opp.template1.growthLever === GROWTH_LEVERS[0]
                         ? 'bg-blue-100/80 text-blue-800'
                         : opp.template1.growthLever === GROWTH_LEVERS[1]
@@ -145,7 +145,7 @@ export default function OpportunityTable() {
                     <span className="text-gray-300">—</span>
                   )}
                 </td>
-                <td className="px-3 xl:px-4 py-3 text-sm text-gray-600 whitespace-nowrap max-lg:order-5 max-lg:p-0">
+                <td className="px-3 xl:px-4 py-3 text-sm text-gray-600 whitespace-nowrap max-lg:order-5 max-lg:p-0 max-lg:whitespace-normal max-lg:min-w-0 max-lg:max-w-full max-lg:[overflow-wrap:anywhere]">
                   <span className="lg:hidden mr-1 text-xs text-gray-400">成長面向</span>
                   {opp.template1.growthDimension || <span className="text-gray-300">—</span>}
                 </td>

@@ -17,3 +17,7 @@ Thumbs.db
 # Claude local settings
 .claude/
 .playwright-cli/
+
+# 本機 dev server 殘留（growthmap/momentum-case 的 dev.log、dev.pid 曾誤入版控）
+dev.log
+dev.pid

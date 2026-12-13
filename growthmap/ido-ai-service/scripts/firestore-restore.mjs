@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// 事故還原 CLI（服務帳號，容器內以 zeabur service exec 執行）：
+// 事故還原 CLI（服務帳號；在後端應用 growthmap-ai 的容器內執行，進容器的方式同 auth-admin.mjs）：
 //   node scripts/firestore-restore.mjs <docPath> <readTime ISO> [--apply]
-// 讀取 readTime 當下的文件版本（Firestore 版本保留期內：無 PITR 為 1 小時），印摘要；
+// 讀取 readTime 當下的文件版本（Firestore 版本保留期內：PITR 已於 2026-09-09 開啟，為 7 天；沒開 PITR 時只有 1 小時），印摘要；
 // 帶 --apply 才寫回：先把舊版本存一份到 restoreBackups/{sanitized}_{ts}，再整份覆寫目標文件，
 // 並把 updatedAtMs／updatedAt 設為現在、writer='restore-cli'——讓所有 client 的 reconcile 判定「雲端較新」
 // 而套用還原版，而不是用它們手上（可能是造成事故的）本機狀態再覆寫一次。

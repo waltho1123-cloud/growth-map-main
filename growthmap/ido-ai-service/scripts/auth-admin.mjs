@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// 一次性維運 CLI（不需登入管理頁）。在 Zeabur 後端容器內以 `zeabur service exec` 執行
-//（金鑰不離開 Zeabur），或本機以 FIREBASE_SERVICE_ACCOUNT_FILE 指向金鑰檔。
+// 一次性維運 CLI（不需登入管理頁）。在後端應用 growthmap-ai 的容器內執行——Coolify 應用頁的 Terminal，
+// 或從管理網路 SSH 到主機後 docker exec（金鑰不離開 Coolify 的環境變數）；或本機以 FIREBASE_SERVICE_ACCOUNT_FILE 指向金鑰檔。
 //   node scripts/auth-admin.mjs status                 顯示登入方式設定
 //   node scripts/auth-admin.mjs configure              啟用 Email/Password、關閉自助註冊
 //   node scripts/auth-admin.mjs list                   列出全部帳號

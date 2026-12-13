@@ -3,7 +3,7 @@
 // 與 firebase-auth.js 同一裁定：Node 內建 crypto 簽 RS256 JWT（jwt-bearer 授權流程）。
 //
 // 金鑰來源：環境變數 FIREBASE_SERVICE_ACCOUNT_JSON（Firebase Console → 專案設定 → 服務帳號 →
-// 產生新的私密金鑰；整份 JSON 單行貼入，也接受 base64）。只存在 Zeabur 環境變數，
+// 產生新的私密金鑰；整份 JSON 單行貼入，也接受 base64）。只存在 Coolify 後端應用 growthmap-ai 的環境變數，
 // 不進 git、不進對話。未設定＝管理端點回 503，AI 等其餘功能不受影響。
 import { createSign } from 'node:crypto';
 

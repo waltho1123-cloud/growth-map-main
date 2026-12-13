@@ -3,8 +3,9 @@
 # 流程：owner 建專案 → 設定頁邀請 member → member 在專案清單接受邀請（自助加入）→
 #       owner 看到成員數 2 → owner 刪除專案 → member 清單不再出現。
 # 需 ~/.config/growthmap/smoke.env：SMOKE_EMAIL/SMOKE_PASSWORD（owner）、SMOKE2_EMAIL/SMOKE2_PASSWORD（member）。
+# 用法：scripts/uat-evaluate-multiuser.sh [base-url]（預設正式站；2026-10-26 搬到 Coolify 後沒有 staging）。
 set -u
-BASE=${1:-https://growthmap-staging.zeabur.app}
+BASE=${1:-https://growthmap.wiwiapps.com}
 ENVF=${SMOKE_ENV_FILE:-$HOME/.config/growthmap/smoke.env}
 [ -f "$ENVF" ] || { echo "缺少 $ENVF"; exit 2; }
 set -a; source "$ENVF"; set +a

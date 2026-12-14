@@ -59,7 +59,7 @@ export default function AssumptionsDrawer({ ctx }) {
           </div>
           <div className="flex items-center gap-2">
             {drawer.ref && (
-              <button type="button" className="text-[11px] text-indigo-600 hover:underline"
+              <button type="button" className="text-[11px] text-indigo-600 hover:underline max-xl:inline-flex max-xl:min-h-9 max-xl:items-center"
                 onClick={() => useUiStore.getState().openAssumptions(null, '')}>看全部</button>
             )}
             <button type="button" onClick={close} aria-label="關閉" className="-my-2 -mr-2 grid h-9 w-9 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700">✕</button>
@@ -124,7 +124,7 @@ export default function AssumptionsDrawer({ ctx }) {
                 ) : (
                   <div className="mt-2 flex justify-between">
                     <button type="button" className="text-[11px] text-indigo-600 hover:underline" onClick={() => setEvidenceFor(a.id)}>＋ 掛驗證證據</button>
-                    <button type="button" className="text-[11px] text-slate-500 hover:text-red-600" onClick={() => deleteSubDoc(project.id, 'assumptions', a.id)}>刪除</button>
+                    <button type="button" className="text-[11px] text-slate-500 hover:text-red-600 max-xl:inline-flex max-xl:min-h-9 max-xl:items-center max-xl:px-2" onClick={() => deleteSubDoc(project.id, 'assumptions', a.id)}>刪除</button>
                   </div>
                 )
               )}

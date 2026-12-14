@@ -41,7 +41,7 @@ export default function HandoffPanel() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <button
             onClick={goDashboard}
-            className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800 transition-colors px-2 py-1.5 -ml-2 rounded-md hover:bg-gray-100 mb-2"
+            className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800 transition-colors px-2 py-1.5 -ml-2 rounded-md hover:bg-gray-100 max-xl:min-h-9 mb-2"
           >
             <span>←</span><span>返回長清單</span>
           </button>
@@ -58,7 +58,7 @@ export default function HandoffPanel() {
           ) : (
             <p className="text-sm font-medium text-red-700">
               ✗ 尚未可交付：需先通過綜合檢查 P0（CHK-1~3）。
-              <button onClick={goCheck} className="ml-2 underline">前往綜合檢查</button>
+              <button onClick={goCheck} className="ml-2 underline max-xl:inline-flex max-xl:items-center max-xl:min-h-9">前往綜合檢查</button>
             </p>
           )}
         </div>

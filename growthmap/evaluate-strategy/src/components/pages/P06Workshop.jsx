@@ -277,8 +277,8 @@ export default function P06Workshop({ ctx, n }) {
           </div>
 
           {n === 1
-            ? <p className="mt-3 text-center text-[11px] text-slate-500">評估與排序請開分頁到 <button className="text-indigo-600 underline" onClick={() => navigate('matrix')}>優先排序矩陣</button> 投影</p>
-            : <p className="mt-3 text-center text-[11px] text-slate-500">效益與時序請開分頁到 <button className="text-indigo-600 underline" onClick={() => navigate('rollup')}>疊加效益</button>／<button className="text-indigo-600 underline" onClick={() => navigate('sequencing')}>時序彙總</button> 投影</p>}
+            ? <p className="mt-3 text-center text-[11px] text-slate-500">評估與排序請開分頁到 <button className="text-indigo-600 underline max-xl:inline-flex max-xl:min-h-9 max-xl:items-center" onClick={() => navigate('matrix')}>優先排序矩陣</button> 投影</p>
+            : <p className="mt-3 text-center text-[11px] text-slate-500">效益與時序請開分頁到 <button className="text-indigo-600 underline max-xl:inline-flex max-xl:min-h-9 max-xl:items-center" onClick={() => navigate('rollup')}>疊加效益</button>／<button className="text-indigo-600 underline max-xl:inline-flex max-xl:min-h-9 max-xl:items-center" onClick={() => navigate('sequencing')}>時序彙總</button> 投影</p>}
         </Section>
 
         {/* 右：投票＋意見板 */}

@@ -18,7 +18,7 @@ export function AuthWidget() {
           type="button"
           onClick={() => setOpen((v) => !v)}
           disabled={busy}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/80 backdrop-blur border border-gray-200 text-sm text-gray-700 hover:bg-white shadow-sm transition disabled:opacity-50"
+          className="flex items-center gap-2 px-3 py-1.5 max-xl:min-h-9 rounded-lg bg-white/80 backdrop-blur border border-gray-200 text-sm text-gray-700 hover:bg-white shadow-sm transition disabled:opacity-50"
         >
           登入
         </button>
@@ -37,7 +37,7 @@ export function AuthWidget() {
                 autoComplete="username"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-gray-300 px-2.5 py-1.5 text-sm text-gray-800 focus:border-emerald-500 focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-gray-300 px-2.5 py-1.5 max-xl:min-h-9 text-sm text-gray-800 focus:border-emerald-500 focus:outline-none"
               />
             </label>
             <label className="mb-2 block text-xs font-medium text-gray-600">
@@ -47,13 +47,13 @@ export function AuthWidget() {
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-gray-300 px-2.5 py-1.5 text-sm text-gray-800 focus:border-emerald-500 focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-gray-300 px-2.5 py-1.5 max-xl:min-h-9 text-sm text-gray-800 focus:border-emerald-500 focus:outline-none"
               />
             </label>
             <button
               type="submit"
               disabled={busy}
-              className="w-full rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+              className="w-full rounded-lg bg-emerald-600 px-3 py-1.5 max-xl:min-h-9 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
             >
               {busy ? '登入中…' : '登入'}
             </button>
@@ -95,7 +95,7 @@ export function AuthWidget() {
                   type="button"
                   onClick={verification.send}
                   disabled={verification.busy}
-                  className="rounded border border-amber-300 bg-white px-2 py-1 text-amber-800 hover:bg-amber-100 disabled:opacity-50"
+                  className="rounded border border-amber-300 bg-white px-2 py-1 max-xl:min-h-9 text-amber-800 hover:bg-amber-100 disabled:opacity-50"
                 >
                   寄送驗證信
                 </button>
@@ -103,7 +103,7 @@ export function AuthWidget() {
                   type="button"
                   onClick={verification.recheck}
                   disabled={verification.busy}
-                  className="rounded border border-amber-300 bg-white px-2 py-1 text-amber-800 hover:bg-amber-100 disabled:opacity-50"
+                  className="rounded border border-amber-300 bg-white px-2 py-1 max-xl:min-h-9 text-amber-800 hover:bg-amber-100 disabled:opacity-50"
                 >
                   我已驗證
                 </button>
@@ -116,7 +116,7 @@ export function AuthWidget() {
               setOpen(false);
               await signOut();
             }}
-            className="w-full text-left px-3 py-2 text-gray-700 hover:bg-gray-50"
+            className="w-full text-left px-3 py-2 max-xl:min-h-9 text-gray-700 hover:bg-gray-50"
           >
             登出
           </button>

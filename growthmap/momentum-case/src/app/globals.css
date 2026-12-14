@@ -257,6 +257,20 @@
   overflow: visible !important;
 }
 
+/* 報告 PDF：樹比內容區寬時（手機、或層級很多）讓外層撐到樹的自然寬度，擷取範圍（＝元素 scrollWidth）才包得住
+   最右側的葉節點與它右上角的小綠點（-right-1.5，超出節點外框 6px）；否則右緣會被切掉。
+   樹放得下時 min-width 取 calc(100% + 24px) 並以 24px 右內距＋-24px 右外距抵銷，版面與寬度和原本完全相同。 */
+/* 樹比可用寬度寬時，樹區不縮進 flex 容器（否則超出的部分會蓋到右側的編輯面板）：樹區撐開、面板被推到右邊。 */
+.pdf-exporting .tree-area {
+  min-width: max-content;
+}
+.pdf-exporting .tree-scroller {
+  width: max-content;
+  min-width: calc(100% + 24px);
+  margin-right: -24px;
+  padding-right: 24px;
+}
+
 @media print {
   .pdf-hide,
   .no-print {

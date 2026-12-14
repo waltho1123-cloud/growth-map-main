@@ -115,7 +115,7 @@ export default function P07Plays({ ctx }) {
 
           {reserve.length > 0 && (
             <details className="mt-3">
-              <summary className="cursor-pointer text-xs font-semibold text-slate-500">保留池／未入短名單（仍可拉入）</summary>
+              <summary className="cursor-pointer text-xs font-semibold text-slate-500 max-xl:py-2.5">保留池／未入短名單（仍可拉入）</summary>
               <div className="mt-1.5 space-y-1">
                 {reserve.map((o) => (
                   <div key={o.id} className="flex items-center justify-between gap-2 rounded bg-slate-50 px-2 py-1.5 text-xs text-slate-500">

@@ -47,6 +47,10 @@ body {
   select {
     font-size: 16px !important;
   }
+  /* 觸控目標至少 36px 高（單行文字／數字輸入框） */
+  input.neu-input:not([type='checkbox']):not([type='radio']) {
+    min-height: 36px;
+  }
 }
 
 /* Glassmorphism utilities */

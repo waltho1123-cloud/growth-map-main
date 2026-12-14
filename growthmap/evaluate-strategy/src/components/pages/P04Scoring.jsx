@@ -166,7 +166,7 @@ export default function P04Scoring({ ctx }) {
                   <th className="py-2 pr-3 font-medium max-xl:sticky max-xl:left-0 max-xl:z-10 max-md:w-28 max-md:min-w-28 max-md:max-w-28 max-xl:bg-white">機會點</th>
                   {DIMENSIONS.map((d) => (
                     <th key={d.key} className="py-2 pr-3 font-medium">
-                      <button type="button" className="hover:text-indigo-600 max-md:inline-flex max-md:min-h-9 max-md:items-center" title="查看錨點" onClick={() => setAnchorHint(d.key)}>
+                      <button type="button" className="hover:text-indigo-600 max-xl:inline-flex max-xl:min-h-9 max-xl:items-center" title="查看錨點" onClick={() => setAnchorHint(d.key)}>
                         {'①②③④'[d.no - 1]} {d.name}
                       </button>
                     </th>
@@ -221,7 +221,7 @@ export default function P04Scoring({ ctx }) {
                                 與「解鎖重評」是刻意的——解鎖＝該評分回到修訂中，從全體彙總消失
                                 （避免以過期分數參與離散度判定）。不另設 locked 旗標。 */}
                             {isFacil && roundOpen && (
-                              <button type="button" className="block text-[11px] text-slate-500 hover:text-indigo-600 max-md:min-h-9"
+                              <button type="button" className="block text-[11px] text-slate-500 hover:text-indigo-600 max-xl:min-h-9"
                                 onClick={() => updateSubDoc(project.id, 'scores', scoreDocId(o.id, activeRoundN, mine.scorerUid), { submitted: false })}>
                                 解鎖
                               </button>
@@ -321,7 +321,7 @@ function ScorePicker({ value, disabled, onPick }) {
           type="button"
           disabled={disabled}
           onClick={() => onPick(n)}
-          className={`h-7 w-7 max-md:h-9 max-md:w-9 rounded text-xs font-semibold transition ${
+          className={`h-7 w-7 max-xl:h-9 max-md:w-9 rounded text-xs font-semibold transition ${
             value === n ? 'bg-indigo-600 text-white'
             : value > n ? 'bg-indigo-200 text-indigo-800'
             : 'bg-slate-100 text-slate-500 hover:bg-slate-200'

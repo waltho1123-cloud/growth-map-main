@@ -137,6 +137,7 @@ export default function WaterfallChart({ drivers, mode, title }: WaterfallChartP
             name: '透明底座',
             type: 'bar',
             stack: 'waterfall',
+            stackStrategy: 'all' as const,
             itemStyle: { color: 'transparent' },
             emphasis: { itemStyle: { color: 'transparent' } },
             data: finalTransparent,
@@ -145,6 +146,7 @@ export default function WaterfallChart({ drivers, mode, title }: WaterfallChartP
             name: '增減',
             type: 'bar',
             stack: 'waterfall',
+            stackStrategy: 'all' as const,
             data: finalBarData,
             label: {
               show: true,
@@ -221,6 +223,7 @@ export default function WaterfallChart({ drivers, mode, title }: WaterfallChartP
           name: '透明底座',
           type: 'bar',
           stack: 'waterfall',
+            stackStrategy: 'all' as const,
           itemStyle: { color: 'transparent' },
           emphasis: { itemStyle: { color: 'transparent' } },
           data: finalTransparent,
@@ -229,6 +232,7 @@ export default function WaterfallChart({ drivers, mode, title }: WaterfallChartP
           name: '增減',
           type: 'bar',
           stack: 'waterfall',
+            stackStrategy: 'all' as const,
           data: finalBarData,
           label: {
             show: true,

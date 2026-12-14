@@ -13,6 +13,10 @@ import { logEvent } from '../../lib/events';
 import { navigate } from '../../lib/useHashRoute';
 import { Section, Btn, Chip, Modal } from '../common/ui';
 
+// 「收/成/利/資」一格四個數字用斜線串起來：瀏覽器不會在「數字/數字」之間斷行，窄螢幕的報告 PDF 擷取
+// （pdf-exporting 會把不換行還原）會因此讓每格寬到撐破容器、第一欄被擠成一字一行；空的 inline-block（僅 < 1280px）只提供斷行機會、不改文字內容，桌面（≥ 1280px）排版與修改前相同。
+const slashJoin = (vals) => vals.flatMap((v, i) => (i === 0 ? [v] : ['/', <span key={i} className="max-xl:inline-block" />, v]));
+
 // P-14 交付輸出：BCG 五步驟結構預覽 → 凍結不可變快照（handoffs 子集合）→ 簡報 PDF／報告 PDF／PPTX／JSON
 export default function P14Handoff({ ctx }) {
   const project = useProjectStore((s) => s.project);
@@ -304,25 +308,25 @@ export default function P14Handoff({ ctx }) {
             <tbody>
               {totalsTable.rows.map((r) => (
                 <tr key={r.playId} className="border-b border-slate-100">
-                  <td className="max-xl:whitespace-nowrap py-1 pr-2">{r.playName}（收/成/利/資）</td>
+                  <td className="max-xl:whitespace-nowrap max-xl:min-w-[7.5rem] py-1 pr-2">{r.playName}（收/成/利/資）</td>
                   {Array.from({ length: years }, (_, i) => (
                     <td key={i} className="py-1 pr-2 text-right tabular-nums">
-                      {fmtAmount(r.revenue[i])}/{fmtAmount(r.cost[i])}/{fmtAmount(r.profit[i])}/{fmtAmount(r.capex[i])}
+                      {slashJoin([fmtAmount(r.revenue[i]), fmtAmount(r.cost[i]), fmtAmount(r.profit[i]), fmtAmount(r.capex[i])])}
                     </td>
                   ))}
                 </tr>
               ))}
               <tr className="border-b border-slate-100">
-                <td className="max-xl:whitespace-nowrap py-1 pr-2">綜效（收入/成本）</td>
+                <td className="max-xl:whitespace-nowrap max-xl:min-w-[7.5rem] py-1 pr-2">綜效（收入/成本）</td>
                 {Array.from({ length: years }, (_, i) => (
-                  <td key={i} className="py-1 pr-2 text-right tabular-nums">{fmtAmount(totalsTable.synergyRevenue[i])}/{fmtAmount(totalsTable.synergyCost[i])}</td>
+                  <td key={i} className="py-1 pr-2 text-right tabular-nums">{slashJoin([fmtAmount(totalsTable.synergyRevenue[i]), fmtAmount(totalsTable.synergyCost[i])])}</td>
                 ))}
               </tr>
               <tr className="font-semibold">
-                <td className="max-xl:whitespace-nowrap py-1 pr-2">總計（收/成/利/資）</td>
+                <td className="max-xl:whitespace-nowrap max-xl:min-w-[7.5rem] py-1 pr-2">總計（收/成/利/資）</td>
                 {Array.from({ length: years }, (_, i) => (
                   <td key={i} className="py-1 pr-2 text-right tabular-nums">
-                    {fmtAmount(totalsTable.totals.revenue[i])}/{fmtAmount(totalsTable.totals.cost[i])}/{fmtAmount(totalsTable.totals.profit[i])}/{fmtAmount(totalsTable.totals.capex[i])}
+                    {slashJoin([fmtAmount(totalsTable.totals.revenue[i]), fmtAmount(totalsTable.totals.cost[i]), fmtAmount(totalsTable.totals.profit[i]), fmtAmount(totalsTable.totals.capex[i])])}
                   </td>
                 ))}
               </tr>

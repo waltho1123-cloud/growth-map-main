@@ -40,7 +40,7 @@ export default function WizardShell() {
             <a
               href="/"
               onClick={(e) => { e.preventDefault(); window.location.href = '/'; }}
-              className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800 transition-colors shrink-0 px-2 py-1.5 -ml-2 rounded-md hover:bg-gray-100"
+              className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800 transition-colors shrink-0 px-2 py-1.5 max-lg:min-h-9 pointer-coarse:min-h-9 -ml-2 rounded-md hover:bg-gray-100"
             >
               <span>←</span>
               <span>返回藍圖</span>

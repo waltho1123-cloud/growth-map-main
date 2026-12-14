@@ -8,6 +8,11 @@ export interface CaptureElementToPdfOptions {
   scale?: number;
 }
 
+/**
+ * 一個長區塊切成多頁 A4。切頁時切點盡量落在沒有文字、框線的空白帶（頁底往上約 22% 的範圍內找，
+ * 優先選最靠近頁底的那一段），不把一行字或一列表格切成兩半；找不到空白帶、或讀不到像素時退回每頁固定一個頁高。
+ * 剩下不足 5mm、或剩下的只有留白（沒有文字與圖形）就不再開尾頁。
+ */
 export declare function captureElementToPdf(
   element: HTMLElement | null,
   options: CaptureElementToPdfOptions

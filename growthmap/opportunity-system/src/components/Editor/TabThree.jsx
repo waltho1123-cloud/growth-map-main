@@ -218,7 +218,7 @@ export default function TabThree({ data, onChange }) {
               <div className="block text-xs font-medium text-gray-600 mb-2">成長潛力 CAGR (cagr)</div>
               <div className="flex flex-wrap gap-2">
                 {CAGR_OPTIONS.map((opt) => (
-                  <label key={opt} className={`px-3 py-1.5 rounded-lg border cursor-pointer transition-colors text-xs ${template3.cagr === opt ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white/30 border-gray-200/60 text-gray-600 hover:border-gray-400'}`}>
+                  <label key={opt} className={`px-3 py-1.5 rounded-lg border cursor-pointer max-xl:inline-flex max-xl:items-center max-xl:min-h-9 transition-colors text-xs ${template3.cagr === opt ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white/30 border-gray-200/60 text-gray-600 hover:border-gray-400'}`}>
                     <input type="radio" name="cagr" value={opt} checked={template3.cagr === opt} onChange={() => updateField('cagr', opt)} className="sr-only" />
                     {opt}
                   </label>
@@ -229,7 +229,7 @@ export default function TabThree({ data, onChange }) {
               <div className="block text-xs font-medium text-gray-600 mb-2">EBIT 利潤率 (ebitMargin)</div>
               <div className="flex flex-wrap gap-2">
                 {EBIT_OPTIONS.map((opt) => (
-                  <label key={opt} className={`px-3 py-1.5 rounded-lg border cursor-pointer transition-colors text-xs ${template3.ebitMargin === opt ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white/30 border-gray-200/60 text-gray-600 hover:border-gray-400'}`}>
+                  <label key={opt} className={`px-3 py-1.5 rounded-lg border cursor-pointer max-xl:inline-flex max-xl:items-center max-xl:min-h-9 transition-colors text-xs ${template3.ebitMargin === opt ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white/30 border-gray-200/60 text-gray-600 hover:border-gray-400'}`}>
                     <input type="radio" name="ebitMargin" value={opt} checked={template3.ebitMargin === opt} onChange={() => updateField('ebitMargin', opt)} className="sr-only" />
                     {opt}
                   </label>

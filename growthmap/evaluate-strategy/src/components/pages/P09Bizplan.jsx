@@ -65,7 +65,7 @@ export default function P09Bizplan({ ctx, playId }) {
       <button type="button" title={linked ? '已掛假設（點擊檢視）' : '未掛假設——填不出精確值沒關係，但要寫下你是怎麼推的（GR-5）'}
         onClick={() => openAssumptions(ref, `${play.name}｜${label}（${yls[yi]}）`)}
         aria-label={linked ? '已掛假設（點擊檢視）' : '未掛假設（點擊檢視）'}
-        className={`relative ml-1 inline-block h-2 w-2 rounded-full align-middle max-xl:after:absolute max-xl:after:-inset-3.5 max-xl:after:content-[''] ${linked ? 'bg-blue-500' : 'bg-amber-400'}`} />
+        className={`relative ml-1 inline-block h-2 w-2 rounded-full align-middle max-xl:after:absolute max-xl:after:-inset-y-3.5 max-xl:after:-inset-x-[3px] max-xl:after:content-[''] ${linked ? 'bg-blue-500' : 'bg-amber-400'}`} />
     );
   };
 

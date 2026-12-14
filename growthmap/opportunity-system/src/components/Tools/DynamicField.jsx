@@ -49,7 +49,7 @@ export default function DynamicField({ field, value, onChange }) {
             {options.map((o) => (
               <label
                 key={o}
-                className={`px-3 py-1.5 rounded-lg border cursor-pointer transition-colors text-xs ${
+                className={`px-3 py-1.5 rounded-lg border cursor-pointer max-xl:inline-flex max-xl:items-center max-xl:min-h-9 transition-colors text-xs ${
                   value === o
                     ? 'bg-emerald-600 border-emerald-600 text-white'
                     : 'bg-white/30 border-gray-200/60 text-gray-600 hover:border-gray-400'
@@ -70,7 +70,7 @@ export default function DynamicField({ field, value, onChange }) {
             {options.map((o) => (
               <label
                 key={o}
-                className={`flex items-center px-3 py-1.5 rounded-lg border cursor-pointer transition-colors text-xs ${
+                className={`flex items-center px-3 py-1.5 rounded-lg border cursor-pointer max-xl:inline-flex max-xl:items-center max-xl:min-h-9 transition-colors text-xs ${
                   arr.includes(o)
                     ? 'bg-emerald-50/80 border-emerald-400 text-emerald-800'
                     : 'bg-white/30 border-gray-200/60 text-gray-600 hover:border-gray-300'

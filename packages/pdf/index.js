@@ -7,9 +7,10 @@
 // 單元端只剩 UI 按鈕與檔名/選項。
 //
 // 管線：表單元素換成可完整換行的 div（input 會截斷超寬文字）→ echarts canvas 轉 <img>
-// → html2canvas-pro 截圖 → jsPDF 多頁組裝（切頁規則在 pages.js）。
+// → html2canvas-pro 截圖 → jsPDF 多頁組裝（切頁規則在 pages.js：切點盡量落在沒有文字、框線的空白帶，
+// 不把一行字或一列表格切成兩半；找不到空白帶就退回每頁固定一個頁高）。
 
-import { findInkBottom, pageOffsets } from './pages.js';
+import { findInkBottom, planPages } from './pages.js';
 
 // 匯出期間會把複本掛到 body、截圖、再移除，頁面高度與焦點可能暫時變動；結束（成功、失敗、取消）時
 // 一律把視窗與捲動容器的捲動位置還原到匯出前，使用者不會被丟回頁面頂端。
@@ -50,11 +51,8 @@ async function captureElementToPdfImpl(element, {
   const imgHeight = (canvas.height * pdfWidth) / canvas.width;
   const imgData = canvas.toDataURL('image/png');
 
-  // 剩不足 5mm、或剩下的只有留白（沒有文字與圖形）就不再開尾頁
-  pageOffsets(imgHeight, pageHeight, contentHeightOf(canvas, imgHeight)).forEach((position, k) => {
-    if (k > 0) pdf.addPage();
-    pdf.addImage(imgData, 'PNG', 0, -position, pdfWidth, imgHeight);
-  });
+  // 切頁：切點落在空白帶（不切過文字與表格列）；剩不足 5mm、或剩下的只有留白就不再開尾頁
+  drawPages(pdf, canvas, imgData, pdfWidth, pageHeight, imgHeight, () => pdf.addPage());
 
   pdf.save(fileName);
 }
@@ -102,12 +100,8 @@ async function captureElementsToPdfImpl(elements, {
     const imgHeight = (canvas.height * pdfWidth) / canvas.width;
     const imgData = canvas.toDataURL('image/png');
 
-    // 剩不足 5mm、或剩下的只有留白（沒有文字與圖形）就不再開尾頁
-    pageOffsets(imgHeight, pageHeight, contentHeightOf(canvas, imgHeight)).forEach((position, k) => {
-      if (k > 0) pdf.addPage('a4', pageOrientation);
-      pdf.addImage(imgData, 'PNG', 0, -position, pdfWidth, imgHeight);
-      pages += 1;
-    });
+    // 切頁：切點落在空白帶（不切過文字與表格列）；剩不足 5mm、或剩下的只有留白就不再開尾頁
+    pages += drawPages(pdf, canvas, imgData, pdfWidth, pageHeight, imgHeight, () => pdf.addPage('a4', pageOrientation));
 
     canvas.width = 0;
     canvas.height = 0;
@@ -119,16 +113,46 @@ async function captureElementsToPdfImpl(elements, {
   return { pages, cancelled: false };
 }
 
-// 截圖裡最後一列「內容」（文字、圖形）換算成與 imgHeight 相同的單位（mm）。
-// 讀不到像素（例如畫布被跨網域圖片污染）就回傳整張高度＝只用「剩不足 5mm」的原有規則。
-function contentHeightOf(canvas, imgHeight) {
+// 把一張截圖依 planPages 的切法畫成多頁（第一頁用目前這一頁、其餘呼叫 addPage）。回傳畫了幾頁。
+// 每一頁用同一張圖（jsPDF 依內容雜湊只嵌入一份，檔案大小不增加）以負偏移貼上，再用白色矩形蓋掉切點以下的部分——
+// 那一段屬於下一頁，不蓋的話會在這一頁底部重複出現。
+// 讀不到像素（例如畫布被跨網域圖片污染）時 readRows 為 null，退回「每頁固定一個頁高」的舊切法。
+function drawPages(pdf, canvas, imgData, pdfWidth, pageHeight, imgHeight, addPage) {
+  const pxPerMm = canvas.height / imgHeight;
+  const sampler = createInkSampler(canvas);
+  const planWith = (sm) => planPages(canvas.height, pageHeight * pxPerMm, {
+    width: canvas.width,
+    contentBottom: sm ? sm.contentBottom : canvas.height,
+    readRows: sm ? sm.readRows : null,
+    minRemain: 5 * pxPerMm,
+    minContent: 1 * pxPerMm,
+  });
+  let plan;
+  try { plan = planWith(sampler); } catch { plan = planWith(null); }
+  plan.forEach(({ start, end }, k) => {
+    if (k > 0) addPage();
+    const startMm = start / pxPerMm;
+    pdf.addImage(imgData, 'PNG', 0, -startMm, pdfWidth, imgHeight);
+    const endOnPage = end / pxPerMm - startMm;
+    if (end < canvas.height && endOnPage < pageHeight - 0.01) {
+      pdf.setFillColor(255, 255, 255);
+      pdf.rect(0, endOnPage, pdfWidth, pageHeight - endOnPage + 1, 'F');
+    }
+  });
+  return plan.length;
+}
+
+// 讀截圖像素：回傳 { contentBottom（最後一列內容之後的列號 px）, readRows(y, h)（RGBA） }。讀不到像素回傳 null。
+function createInkSampler(canvas) {
   try {
     const ctx = canvas.getContext('2d');
-    if (!ctx || !(canvas.height > 0)) return imgHeight;
-    const bottom = findInkBottom(canvas.width, canvas.height, (y, h) => ctx.getImageData(0, y, canvas.width, h).data);
-    return ((bottom + 1) / canvas.height) * imgHeight;
+    if (!ctx || !(canvas.height > 0)) return null;
+    const { width, height } = canvas;
+    const readRows = (y, h) => ctx.getImageData(0, y, width, h).data;
+    const bottom = findInkBottom(width, height, readRows);
+    return { contentBottom: bottom + 1, readRows };
   } catch {
-    return imgHeight;
+    return null;
   }
 }
 

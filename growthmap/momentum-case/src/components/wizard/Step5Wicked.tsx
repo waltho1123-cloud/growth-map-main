@@ -1,5 +1,6 @@
 import { useAssignmentStore } from '@/store/useAssignmentStore';
 import { IMEInput, IMETextarea } from '@/components/IMEInput';
+import { useArmedConfirm } from '@/lib/useArmedConfirm';
 
 const FIELDS = [
   { key: 'track', label: '賽道', placeholder: '例：AI 解決方案' },
@@ -8,6 +9,47 @@ const FIELDS = [
   { key: 'wickedType', label: '棘手型挑戰', placeholder: '為何此挑戰特別棘手？' },
   { key: 'guideline', label: '指導原則', placeholder: '建議的應對方向' },
 ] as const;
+
+// 兩段式刪除（頁內確認，不用 window.confirm）：第一次點「刪除」→「確定刪除？」＋「取消」，第二次點才真的刪。
+function DeleteWithConfirm({ onDelete }: { onDelete: () => void }) {
+  const del = useArmedConfirm();
+  if (!del.armed) {
+    return (
+      <button
+        ref={del.triggerRef}
+        type="button"
+        onClick={(e) => del.arm(e.detail === 0)}
+        className="-my-1.5 -mr-3 shrink-0 ml-4 px-3 py-2 min-h-9 rounded-md text-red-500 hover:text-red-600 text-sm transition-colors"
+      >
+        刪除
+      </button>
+    );
+  }
+  return (
+    <div
+      ref={del.containerRef as React.RefObject<HTMLDivElement>}
+      role="status"
+      className="-my-1.5 -mr-2 ml-4 flex shrink-0 items-center gap-2"
+    >
+      <button
+        ref={del.confirmRef}
+        type="button"
+        onClick={onDelete}
+        className="px-3 py-2 min-h-9 whitespace-nowrap rounded-md bg-red-500 text-white hover:bg-red-600 text-sm font-medium transition-colors"
+        title="再按一次，確定刪除這張挑戰卡"
+      >
+        確定刪除？
+      </button>
+      <button
+        type="button"
+        onClick={(e) => del.disarm(e.detail === 0)}
+        className="px-3 py-2 min-h-9 whitespace-nowrap rounded-md bg-gray-100 text-gray-600 hover:bg-gray-200 text-sm font-medium transition-colors"
+      >
+        取消
+      </button>
+    </div>
+  );
+}
 
 export default function Step5Wicked() {
   const {
@@ -50,12 +92,7 @@ export default function Step5Wicked() {
                 <h3 className="text-base font-semibold text-gray-800">
                   挑戰 #{idx + 1}
                 </h3>
-                <button
-                  onClick={() => removeWickedChallenge(wc.id)}
-                  className="-my-1.5 -mr-3 shrink-0 ml-4 px-3 py-2 min-h-9 rounded-md text-red-500 hover:text-red-600 text-sm transition-colors"
-                >
-                  刪除
-                </button>
+                <DeleteWithConfirm onDelete={() => removeWickedChallenge(wc.id)} />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

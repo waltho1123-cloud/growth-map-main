@@ -26,7 +26,8 @@ export default function NodeEditor({ node, onClose }: NodeEditorProps) {
         <h3 className="text-lg font-semibold text-gray-800">編輯節點</h3>
         <button
           onClick={onClose}
-          className="text-gray-400 hover:text-gray-800 transition-colors"
+          aria-label="關閉編輯面板"
+          className="text-gray-400 hover:text-gray-800 transition-colors max-lg:-mr-2 max-lg:flex max-lg:min-h-9 max-lg:min-w-9 max-lg:items-center max-lg:justify-center pointer-coarse:flex pointer-coarse:min-h-9 pointer-coarse:min-w-9 pointer-coarse:items-center pointer-coarse:justify-center"
         >
           ✕
         </button>

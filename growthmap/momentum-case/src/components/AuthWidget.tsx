@@ -19,7 +19,7 @@ export function AuthWidget() {
           type="button"
           onClick={() => setOpen((v) => !v)}
           disabled={busy}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/80 backdrop-blur border border-gray-200 text-sm text-gray-700 hover:bg-white shadow-sm transition disabled:opacity-50"
+          className="flex items-center gap-2 px-3 py-1.5 max-lg:min-h-9 pointer-coarse:min-h-9 rounded-lg bg-white/80 backdrop-blur border border-gray-200 text-sm text-gray-700 hover:bg-white shadow-sm transition disabled:opacity-50"
         >
           登入
         </button>
@@ -54,7 +54,7 @@ export function AuthWidget() {
             <button
               type="submit"
               disabled={busy}
-              className="w-full rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+              className="w-full rounded-lg bg-emerald-600 px-3 py-1.5 max-lg:min-h-9 pointer-coarse:min-h-9 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
             >
               {busy ? '登入中…' : '登入'}
             </button>
@@ -96,7 +96,7 @@ export function AuthWidget() {
                   type="button"
                   onClick={verification.send}
                   disabled={verification.busy}
-                  className="rounded border border-amber-300 bg-white px-2 py-1 text-amber-800 hover:bg-amber-100 disabled:opacity-50"
+                  className="rounded border border-amber-300 bg-white px-2 py-1 max-lg:min-h-9 pointer-coarse:min-h-9 text-amber-800 hover:bg-amber-100 disabled:opacity-50"
                 >
                   寄送驗證信
                 </button>
@@ -104,7 +104,7 @@ export function AuthWidget() {
                   type="button"
                   onClick={verification.recheck}
                   disabled={verification.busy}
-                  className="rounded border border-amber-300 bg-white px-2 py-1 text-amber-800 hover:bg-amber-100 disabled:opacity-50"
+                  className="rounded border border-amber-300 bg-white px-2 py-1 max-lg:min-h-9 pointer-coarse:min-h-9 text-amber-800 hover:bg-amber-100 disabled:opacity-50"
                 >
                   我已驗證
                 </button>

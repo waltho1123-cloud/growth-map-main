@@ -79,13 +79,13 @@ export default function CommentsDrawer({ ctx }) {
                 {c.resolved && <Chip tone="idle">已解決</Chip>}
                 <span className="ml-auto flex gap-2">
                   {ctx.editable && (
-                    <button type="button" className="text-[11px] text-slate-500 hover:text-emerald-600"
+                    <button type="button" className="text-[11px] text-slate-500 hover:text-emerald-600 max-xl:inline-flex max-xl:min-h-9 max-xl:items-center max-xl:px-1"
                       onClick={() => updateSubDoc(project.id, 'comments', c.id, { resolved: !c.resolved })}>
                       {c.resolved ? '重開' : '標記解決'}
                     </button>
                   )}
                   {c.authorUid === ctx.user.uid && (
-                    <button type="button" className="text-[11px] text-slate-500 hover:text-red-600"
+                    <button type="button" className="text-[11px] text-slate-500 hover:text-red-600 max-xl:inline-flex max-xl:min-h-9 max-xl:items-center max-xl:px-2"
                       onClick={() => deleteSubDoc(project.id, 'comments', c.id)}>刪除</button>
                   )}
                 </span>

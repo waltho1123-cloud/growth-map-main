@@ -90,7 +90,7 @@ function NavGroups({ activePath, onNavigate, touch = false }) {
             aria-current={active ? 'page' : undefined}
             onClick={() => { navigate(item.path); onNavigate?.(); }}
             className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 text-left transition ${
-              touch ? 'min-h-11 py-2 text-sm' : 'py-1.5 text-[13px]'
+              touch ? 'min-h-11 py-2 text-sm' : 'py-1.5 text-[13px] pointer-coarse:min-h-9'
             } ${active ? 'bg-indigo-50 font-semibold text-indigo-800' : 'text-slate-700 hover:bg-slate-50'}`}
           >
             <span className="truncate">{item.label}</span>
@@ -110,7 +110,7 @@ export default function SideNav({ activePath, ctx }) {
   if (collapsed) {
     return (
       <aside className="sticky top-14 hidden h-[calc(100vh-56px)] w-10 shrink-0 border-r border-slate-200 bg-white lg:block">
-        <button type="button" onClick={() => setCollapsed(false)} className="mt-2 w-full text-slate-500 hover:text-slate-700" title="展開導覽">»</button>
+        <button type="button" onClick={() => setCollapsed(false)} className="mt-2 w-full text-slate-500 hover:text-slate-700 pointer-coarse:min-h-9" title="展開導覽">»</button>
       </aside>
     );
   }
@@ -118,7 +118,7 @@ export default function SideNav({ activePath, ctx }) {
   return (
     <aside className="sticky top-14 hidden h-[calc(100vh-56px)] w-60 shrink-0 overflow-y-auto border-r border-slate-200 bg-white pb-6 lg:block">
       <div className="flex justify-end px-2 pt-2">
-        <button type="button" onClick={() => setCollapsed(true)} className="text-slate-500 hover:text-slate-600" title="收合導覽">«</button>
+        <button type="button" onClick={() => setCollapsed(true)} className="text-slate-500 hover:text-slate-600 pointer-coarse:min-h-9 pointer-coarse:min-w-9" title="收合導覽">«</button>
       </div>
       <NavGroups activePath={activePath} />
       {/* 1024–1279px 頂欄放不下角色標籤（側欄佔掉 240px）：改顯示在這裡；≥ xl 回到頂欄 */}

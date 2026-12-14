@@ -278,9 +278,9 @@ export default function MatrixChart({
 
           {editable && (
             <>
-              <line x1={divX} y1={plot.y0} x2={divX} y2={plot.y1} stroke="transparent" strokeWidth="22"
+              <line x1={divX} y1={plot.y0} x2={divX} y2={plot.y1} stroke="transparent" strokeWidth="36"
                 style={{ cursor: 'ew-resize', touchAction: 'none' }} onPointerDown={startDrag('x')} />
-              <line x1={plot.x0} y1={divY} x2={plot.x1} y2={divY} stroke="transparent" strokeWidth="22"
+              <line x1={plot.x0} y1={divY} x2={plot.x1} y2={divY} stroke="transparent" strokeWidth="36"
                 style={{ cursor: 'ns-resize', touchAction: 'none' }} onPointerDown={startDrag('y')} />
               {/* 握把：提示這兩條線可以拖 */}
               <circle cx={divX} cy={plot.y0} r="5" fill="#6366f1" stroke="#ffffff" strokeWidth="2" pointerEvents="none" />
@@ -302,6 +302,8 @@ export default function MatrixChart({
                 onMouseEnter={() => onHover(o.id)} onMouseLeave={() => onHover(null)}
                 onClick={() => onToggle(o)}>
                 <title>{`#${rank} ${nameOf(o)}｜吸引力 ${axes.y}・難易度 ${axes.x}｜總分 ${o.lastAggregate.total}｜${q.short}${inShort ? '｜已入短名單' : ''}`}</title>
+                {/* 觸控熱區：泡泡直徑不足 36px 時補一個透明圓（不改外觀），手指才點得到 */}
+                {b.r < 18 && <circle cx={b.x} cy={b.y} r={18} fill="transparent" />}
                 <circle cx={b.x} cy={b.y} r={b.r} fill="#ffffff" />
                 <circle cx={b.x} cy={b.y} r={b.r}
                   fill={st.fill} fillOpacity={isHover ? 0.5 : 0.26}

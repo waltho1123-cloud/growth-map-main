@@ -157,7 +157,7 @@ export default function AiDrawer({ ctx }) {
             {AI_MODES.map((m) => (
               <button key={m.key} type="button"
                 onClick={() => { setModeKey(m.key); setCards([]); setError(''); setFieldValue(''); }}
-                className={`rounded-full px-3 py-1 text-xs font-medium ${modeKey === m.key ? 'bg-violet-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>
+                className={`rounded-full px-3 py-1 max-xl:min-h-9 text-xs font-medium ${modeKey === m.key ? 'bg-violet-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>
                 {m.label}
               </button>
             ))}

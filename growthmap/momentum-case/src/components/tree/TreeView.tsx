@@ -1,7 +1,12 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { TreeNodeData } from '@/types';
 import { useAssignmentStore } from '@/store/useAssignmentStore';
+import { useArmedConfirm } from '@/lib/useArmedConfirm';
 import NodeEditor from './NodeEditor';
+
+function countDescendants(n: TreeNodeData): number {
+  return n.children.reduce((sum, c) => sum + 1 + countDescendants(c), 0);
+}
 
 interface TreeNodeProps {
   node: TreeNodeData;
@@ -25,6 +30,8 @@ function TreeNodeComponent({ node, onSelect, selectedId, depth, canMoveUp = fals
   const hasClipboard = clipboard !== null;
   const isCopiedSource = clipboard !== null && clipboard.id === node.id;
   const nodeRef = useRef<HTMLDivElement>(null);
+  const del = useArmedConfirm();
+  const descendantCount = isRoot ? 0 : countDescendants(node);
 
   return (
     <div className="flex items-start gap-0" data-node-id={node.id}>
@@ -50,7 +57,35 @@ function TreeNodeComponent({ node, onSelect, selectedId, depth, canMoveUp = fals
         </div>
 
         {/* 窄螢幕（<lg，多為觸控）：按鈕放大到 36px、拉開間距，並限制寬度讓 5 顆折成兩列（不撐寬樹）；≥lg 維持原樣 */}
-        <div className="pdf-hide flex gap-1 mt-2 max-lg:gap-2 max-lg:flex-wrap max-lg:justify-center max-lg:max-w-[160px]">
+        <div
+          ref={del.containerRef as React.RefObject<HTMLDivElement>}
+          className={`pdf-hide flex gap-1 mt-2 max-lg:gap-2 max-lg:flex-wrap max-lg:justify-center max-lg:max-w-[160px] ${del.armed ? 'flex-wrap justify-center max-w-[160px]' : ''}`}
+        >
+          {del.armed ? (
+            <>
+              {/* 兩段式刪除確認：確定／取消；有子節點時說明連同刪除幾個 */}
+              <p id={del.hintId} role="status" className="basis-full text-center text-[11px] leading-snug text-red-600">
+                {descendantCount > 0 ? `將連同 ${descendantCount} 個子節點一併刪除` : '將刪除此節點'}
+              </p>
+              <button
+                ref={del.confirmRef}
+                type="button"
+                aria-describedby={del.hintId}
+                onClick={(e) => { e.stopPropagation(); removeNode(node.id); }}
+                className="h-6 max-lg:h-9 px-2.5 max-lg:px-3 whitespace-nowrap rounded-md bg-red-500 text-white hover:bg-red-600 text-xs max-lg:text-sm font-bold transition-all"
+                title="再按一次，確定刪除"
+              >
+                確定刪除？
+              </button>
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); del.disarm(e.detail === 0); }}
+                className="h-6 max-lg:h-9 px-2.5 max-lg:px-3 whitespace-nowrap rounded-md bg-gray-100 text-gray-600 hover:bg-gray-200 text-xs max-lg:text-sm font-bold transition-all"
+              >
+                取消
+              </button>
+            </>
+          ) : (<>
           <button
             onClick={(e) => {
               e.stopPropagation();
@@ -104,14 +139,18 @@ function TreeNodeComponent({ node, onSelect, selectedId, depth, canMoveUp = fals
                 ⧉
               </button>
               <button
-                onClick={(e) => { e.stopPropagation(); removeNode(node.id); }}
+                ref={del.triggerRef}
+                type="button"
+                onClick={(e) => { e.stopPropagation(); del.arm(e.detail === 0); }}
                 className="w-6 h-6 max-lg:w-9 max-lg:h-9 max-lg:text-base max-lg:ml-3 rounded-md bg-red-100 text-red-500 hover:bg-red-200 flex items-center justify-center text-xs font-bold transition-all"
                 title="刪除節點"
+                aria-label="刪除節點"
               >
                 ×
               </button>
             </>
           )}
+          </>)}
         </div>
       </div>
 
@@ -238,13 +277,13 @@ export default function TreeView() {
   return (
     <div className="flex flex-col lg:flex-row gap-6 items-start">
       {/* Tree Area */}
-      <div className="flex-1 w-full min-w-0" ref={treeAreaRef}>
+      <div className="tree-area flex-1 w-full min-w-0" ref={treeAreaRef}>
         {overflowX && (
           <p className="pdf-hide lg:hidden mb-2 text-center text-xs text-gray-500" aria-hidden="true">
             ← 樹狀圖可左右滑動 →
           </p>
         )}
-        <div className="overflow-auto" ref={scrollerRef}>
+        <div className="tree-scroller overflow-auto" ref={scrollerRef}>
         {clipboard && (
           <div className="pdf-hide mb-3 flex items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm text-blue-700">
             <span>

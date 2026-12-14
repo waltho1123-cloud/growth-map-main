@@ -254,8 +254,9 @@ function renderAccounts() {
         <button class="btn-small" data-pw="${esc(a.uid)}">設定密碼</button>
         ${a.uid === me?.uid
           ? '<span class="muted">（自己）</span>'
-          : `<button class="btn-small ${a.disabled ? '' : 'btn-danger'}" data-toggle="${esc(a.uid)}" data-disabled="${a.disabled ? '1' : ''}">${a.disabled ? '啟用' : '停用'}</button>
-             <button class="btn-small btn-danger" data-del="${esc(a.uid)}">刪除</button>`}
+          : `<button class="btn-small" data-toggle="${esc(a.uid)}" data-disabled="${a.disabled ? '1' : ''}">${a.disabled ? '啟用' : '停用'}</button>
+             <span class="act-divider" aria-hidden="true"></span>
+             <button class="btn-small btn-danger-outline" data-del="${esc(a.uid)}">刪除</button>`}
       </div></td>
     </tr>`).join('');
 

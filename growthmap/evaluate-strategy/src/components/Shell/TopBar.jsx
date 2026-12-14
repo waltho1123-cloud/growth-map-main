@@ -90,12 +90,12 @@ export default function TopBar({ ctx, onExit, onOpenNav }) {
         </svg>
       </button>
       <a href="/" title="返回成長藍圖入口"
-        className="hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-1 text-xs text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 lg:flex">
+        className="hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-1 text-xs text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 pointer-coarse:min-h-9 lg:flex">
         <span>←</span>
         <span>返回藍圖</span>
       </a>
       <button type="button" onClick={onExit} title="回專案清單"
-        className="hidden shrink-0 whitespace-nowrap rounded-lg border border-slate-200 px-2 py-1 text-xs text-slate-600 hover:bg-slate-50 lg:block">
+        className="hidden shrink-0 whitespace-nowrap rounded-lg border border-slate-200 px-2 py-1 text-xs text-slate-600 hover:bg-slate-50 pointer-coarse:min-h-9 lg:block">
         ⌂ 專案
       </button>
       <div className="hidden shrink-0 leading-tight xl:block">
@@ -113,28 +113,28 @@ export default function TopBar({ ctx, onExit, onOpenNav }) {
 
       <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
         <button type="button" onClick={() => navigate('rollup')} title="疊加效益 ÷ 加速增長目標"
-          className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${attTone}`}>
+          className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold max-xl:min-h-9 pointer-coarse:min-h-9 ${attTone}`}>
           達標 {att == null ? '—' : `${att}%`}
         </button>
 
         <button type="button" onClick={() => navigate('check')} title="綜合檢查（點擊查看）"
           aria-label="綜合檢查燈號（點擊查看）"
-          className="hidden shrink-0 items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 hover:bg-slate-50 sm:flex">
+          className="hidden shrink-0 items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 hover:bg-slate-50 max-xl:min-h-9 pointer-coarse:min-h-9 sm:flex">
           {checkRun.results.map((r) => <Lamp key={r.code} lamp={r.lamp} />)}
         </button>
 
         {aiEnabled && (
           <button type="button" onClick={() => openAi()}
-            className="hidden shrink-0 whitespace-nowrap rounded-lg border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-medium text-violet-700 hover:bg-violet-100 lg:block">
+            className="hidden shrink-0 whitespace-nowrap rounded-lg border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-medium text-violet-700 hover:bg-violet-100 pointer-coarse:min-h-9 lg:block">
             AI 協作
           </button>
         )}
         <button type="button" onClick={() => openAssumptions()}
-          className="hidden shrink-0 whitespace-nowrap rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 lg:block">
+          className="hidden shrink-0 whitespace-nowrap rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 pointer-coarse:min-h-9 lg:block">
           假設庫
         </button>
         <button type="button" onClick={() => openComments()}
-          className="hidden shrink-0 whitespace-nowrap rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 lg:block">
+          className="hidden shrink-0 whitespace-nowrap rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 pointer-coarse:min-h-9 lg:block">
           評論
         </button>
 
@@ -144,7 +144,7 @@ export default function TopBar({ ctx, onExit, onOpenNav }) {
           <span className="hidden shrink-0 whitespace-nowrap xl:inline-flex">
             <Chip tone={ctx.editable ? 'brand' : 'idle'}>{ROLES[ctx.role]?.label || ctx.role}</Chip>
           </span>
-          <button type="button" onClick={() => signOut()} className="hidden shrink-0 whitespace-nowrap text-xs text-slate-500 hover:text-slate-700 lg:block">登出</button>
+          <button type="button" onClick={() => signOut()} className="hidden shrink-0 whitespace-nowrap text-xs text-slate-500 hover:text-slate-700 pointer-coarse:min-h-9 pointer-coarse:px-2 lg:block">登出</button>
         </div>
       </div>
     </header>

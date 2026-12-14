@@ -78,7 +78,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **輸入框字級**：iOS Safari 聚焦字級小於 16px 的輸入框會自動放大整頁、而且不會縮回。四個單元的 CSS 入口與 `css/portal.css` 各有一條 `@media (hover: none), (pointer: coarse)` 規則，把文字輸入框、文字框、下拉選單固定成 16px（滑鼠裝置不受影響）；新增單元或獨立樣式表時要帶上。這條規則在桌面瀏覽器縮窄視窗時不會生效，要開觸控模擬才看得到。
 - **寬表格在窄螢幕改成卡片**：同一個 `<table>` 用 CSS 切成每列一張卡片，不另外渲染一份 DOM，所以卡片與表格編輯的是同一筆資料。切換點：單元一 Step 2 驅動因子 <768px、單元二 Ansoff 表 <1024px、單元三長清單 <1024px（768–1023px 排兩欄）、管理頁三張表 <900px（`table.stack`＋`td[data-label]`，欄名由 `js/platform-admin.js` 渲染每一列時寫入）。卡片上的欄位名稱是只在卡片版面顯示的元素，改欄位時表頭與這些標籤要一起改。表格裡的按鈕與徽章一律 `white-space: nowrap`——儲存格為了長 email 開了 `overflow-wrap: anywhere`，按鈕不擋的話會被拆成一字一行。
 - **登入元件不蓋內容**：單元一～三的 `AuthWidget` 在窄螢幕不用 `fixed`（單元一：一律 `absolute`，`WizardShell` 頁首在手機上方留位；單元二：<1280px `absolute`、≥1280px `fixed`；單元三：<1280px 自成一列、≥1280px 疊在頁首右上）。入口站的登入膠囊（`js/portal-auth.js`）在 ≤520px 可能換成兩列：登入後 `<body>` 加 `gbp-signed-in` 讓頁頂多讓位，彈出面板的位置依膠囊實際底部計算。改頁首高度或膠囊內容時，用「320px＋長 email＋未驗證」這個組合看一次。
-- **PDF 匯出跟著畫面的斷點走**（`@growthmap/pdf` 的 `captureElementToPdf`，單元一、二與第四堂的報告 PDF）：html2canvas 把文件複製到寬度＝`windowWidth` 的 iframe 裡排版，複本裡的 media query 依這個寬度判斷。`windowWidth` 取「實際視窗寬」與「元素內容寬」較大者，擷取範圍取複本排好版之後的實際尺寸。所以手機匯出的 PDF 就是卡片版面（內容相同、頁數較多），桌面匯出的是表格。勿改回「拿元素寬度當視窗寬度、照畫面量擷取高度」：元素比視窗窄時（側欄、外距、傳統捲軸）複本會落到更窄的斷點，內容擠在頁面左側、底部被切；內容比視窗寬時尾端多出空白頁。例外：單元三底部的「匯出長清單 PDF」（`Dashboard.handleSnapshot`，自己呼叫 html2canvas）固定用 ≥1280px 的複本，任何裝置都輸出表格。
+- **PDF 匯出跟著畫面的斷點走**（`@growthmap/pdf` 的 `captureElementToPdf`，單元一、二與第四堂的報告 PDF）：html2canvas 把文件複製到寬度＝`windowWidth` 的 iframe 裡排版，複本裡的 media query 依這個寬度判斷。`windowWidth` 取「實際視窗寬」與「元素內容寬」較大者，擷取範圍取複本排好版之後的實際尺寸。所以手機匯出的 PDF 就是卡片版面（內容相同、頁數較多），桌面匯出的是表格。勿改回「拿元素寬度當視窗寬度、照畫面量擷取高度」：元素比視窗窄時（側欄、外距、傳統捲軸）複本會落到更窄的斷點，內容擠在頁面左側、底部被切；內容比視窗寬時尾端多出空白頁。**切頁**（`packages/pdf/pages.js`，有 `node --test`）：一張截圖切成多頁 A4 時，剩下不足 5mm、或剩下的部分沒有任何內容像素（RGB 任一通道 < 200；白底、淺色卡片底與淡框線不算），就不再開下一頁——否則區塊的下內距與卡片殘邊會變成一頁看似空白的尾頁（2026-12-14 修：單元一報告的步驟尾頁、單元二空資料報告的最後一頁）。例外：單元三底部的「匯出長清單 PDF」（`Dashboard.handleSnapshot`，自己呼叫 html2canvas）固定用 ≥1280px 的複本，任何裝置都輸出表格。
 - **單元一的圖表**：瀑布圖（`charts/WaterfallChart.tsx`）每根長條可用寬度不到 64px 時改成橫向長條圖、名稱全部顯示——手機上通常是橫向，桌面在因子很多時也會切換。樹狀圖在容器內左右捲動，<1024px 時編輯面板在樹的下方。
 - **觸控目標**：<1024px（或 `pointer: coarse`）的按鈕與文字連結可點高度至少 36px，刪除鈕與相鄰按鈕拉開距離。
 - **怎麼驗**：320／360／390／768／1024／1100／1279／1280px，加上各切換點前後 1px（767／768、899／900、1023／1024）。每個寬度看整頁有無橫向溢出、文字有無一字一行、登入元件有無蓋住內容；桌面寬度（≥1280px）與修改前並排比對，確認沒有被順手改到。有 PDF 匯出的頁面在手機與桌面寬度各匯出一份、把每頁轉成圖片看（尾端空白頁、右側被切、底部被切）。單元一～三不登入也看得到版面（資料在 localStorage）；入口站已登入的膠囊與管理頁的資料表要登入後才出現。
@@ -100,7 +100,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 # Workspace 根（repo 根執行）
 npm install                                  # 一次裝全部 workspace（唯一的安裝入口）
 VITE_AI_BASE_URL=https://growthmap-ai.wiwiapps.com npm run build   # 四個前端單元全建（後端與 packages 無建置）
-npm test                                     # 有 test script 的 8 個 workspace：contracts／cloud／firebase／deck／ido-ai-service／aspiration-case（node --test；aspiration 只測簡報組版與 lib/metrics）、opportunity-system／evaluate-strategy（Vitest）；momentum、pdf、ui 沒有測試
+npm test                                     # 有 test script 的 9 個 workspace：contracts／cloud／firebase／deck／pdf／ido-ai-service／aspiration-case（node --test；aspiration 只測簡報組版與 lib/metrics，pdf 只測切頁規則 pages.js）、opportunity-system／evaluate-strategy（Vitest）；momentum、ui 沒有測試
 npm run lint                                 # 四個前端單元 lint（基線全綠；後端沒有 lint）
 npm run test:rules                           # firestore.rules 模擬器測試（需 Java 21；本機沒有就靠 CI）
 VITE_AI_BASE_URL=https://growthmap-ai.wiwiapps.com npm run preflight   # 部署前必跑：test+lint+build 全綠才准 deploy

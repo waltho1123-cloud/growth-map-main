@@ -7,7 +7,9 @@
 // 單元端只剩 UI 按鈕與檔名/選項。
 //
 // 管線：表單元素換成可完整換行的 div（input 會截斷超寬文字）→ echarts canvas 轉 <img>
-// → html2canvas-pro 截圖 → jsPDF 多頁組裝。
+// → html2canvas-pro 截圖 → jsPDF 多頁組裝（切頁規則在 pages.js）。
+
+import { findInkBottom, pageOffsets } from './pages.js';
 
 // 匯出期間會把複本掛到 body、截圖、再移除，頁面高度與焦點可能暫時變動；結束（成功、失敗、取消）時
 // 一律把視窗與捲動容器的捲動位置還原到匯出前，使用者不會被丟回頁面頂端。
@@ -48,13 +50,11 @@ async function captureElementToPdfImpl(element, {
   const imgHeight = (canvas.height * pdfWidth) / canvas.width;
   const imgData = canvas.toDataURL('image/png');
 
-  let position = 0;
-  while (position < imgHeight) {
-    if (position > 0) pdf.addPage();
+  // 剩不足 5mm、或剩下的只有留白（沒有文字與圖形）就不再開尾頁
+  pageOffsets(imgHeight, pageHeight, contentHeightOf(canvas, imgHeight)).forEach((position, k) => {
+    if (k > 0) pdf.addPage();
     pdf.addImage(imgData, 'PNG', 0, -position, pdfWidth, imgHeight);
-    position += pageHeight;
-    if (imgHeight - position < 5) break; // 剩不足 5mm 就不再開空白尾頁
-  }
+  });
 
   pdf.save(fileName);
 }
@@ -63,7 +63,7 @@ async function captureElementToPdfImpl(element, {
 //
 // 與 captureElementToPdf 的差別：那支是「一個長區塊切成多頁」，這支是「多個區塊依序接成一份報告」。
 // 每個元素的截圖與切頁規則和 captureElementToPdf 相同（表單元素換成 div、echarts canvas 換成 <img>、
-// windowWidth／擷取範圍的算法、尾端不足 5mm 不再開空白頁），所以單獨匯出與接進報告的頁面一致。
+// windowWidth／擷取範圍的算法、尾端不足 5mm 或只剩留白就不再開頁），所以單獨匯出與接進報告的頁面一致。
 // 呼叫端負責讓元素「有版面」（已掛在文件上、不是 display: none；可以放在畫面外）。
 //
 // - 一次只持有一張畫布，用完立刻釋放（iOS Safari 對畫布總面積有上限）。
@@ -102,14 +102,12 @@ async function captureElementsToPdfImpl(elements, {
     const imgHeight = (canvas.height * pdfWidth) / canvas.width;
     const imgData = canvas.toDataURL('image/png');
 
-    let position = 0;
-    while (position < imgHeight) {
-      if (position > 0) pdf.addPage('a4', pageOrientation);
+    // 剩不足 5mm、或剩下的只有留白（沒有文字與圖形）就不再開尾頁
+    pageOffsets(imgHeight, pageHeight, contentHeightOf(canvas, imgHeight)).forEach((position, k) => {
+      if (k > 0) pdf.addPage('a4', pageOrientation);
       pdf.addImage(imgData, 'PNG', 0, -position, pdfWidth, imgHeight);
       pages += 1;
-      position += pageHeight;
-      if (imgHeight - position < 5) break; // 剩不足 5mm 就不再開空白尾頁
-    }
+    });
 
     canvas.width = 0;
     canvas.height = 0;
@@ -119,6 +117,19 @@ async function captureElementsToPdfImpl(elements, {
   if (cancelled()) return { pages, cancelled: true };
   pdf.save(fileName);
   return { pages, cancelled: false };
+}
+
+// 截圖裡最後一列「內容」（文字、圖形）換算成與 imgHeight 相同的單位（mm）。
+// 讀不到像素（例如畫布被跨網域圖片污染）就回傳整張高度＝只用「剩不足 5mm」的原有規則。
+function contentHeightOf(canvas, imgHeight) {
+  try {
+    const ctx = canvas.getContext('2d');
+    if (!ctx || !(canvas.height > 0)) return imgHeight;
+    const bottom = findInkBottom(canvas.width, canvas.height, (y, h) => ctx.getImageData(0, y, canvas.width, h).data);
+    return ((bottom + 1) / canvas.height) * imgHeight;
+  } catch {
+    return imgHeight;
+  }
 }
 
 // 把單一元素截成一張畫布：captureElementToPdf 與 captureElementsToPdf 共用的前置處理＋截圖（唯一實作）。

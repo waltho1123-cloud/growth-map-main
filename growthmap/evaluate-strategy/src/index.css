@@ -2,6 +2,8 @@
 /* 建置產物入版控（GitHub＝線上），必須排除在 Tailwind 自動掃描之外：否則上一次的 bundle 會被當成
    class 來源，class 增減延遲一個建置週期才反映到 CSS，造成「沒改程式卻換 hash」（2026-09-09 根因）。 */
 @source not "../dist";
+/* 單元目錄下的 CLAUDE.md 會提到 class 名稱（例如 max-xl:min-h-9），同樣不能被掃描：否則改文件就會換 CSS hash。 */
+@source not "../CLAUDE.md";
 
 @theme {
   /* 第四堂主色：收斂／決策的深靛藍系，與三單元同族但可辨識 */

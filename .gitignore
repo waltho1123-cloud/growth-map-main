@@ -18,6 +18,9 @@ Thumbs.db
 .claude/
 .playwright-cli/
 
+# tsc incremental 快取（growthmap/momentum-case/tsconfig.tsbuildinfo 曾入版控，每次建置都被改寫）
+*.tsbuildinfo
+
 # 本機 dev server 殘留（growthmap/momentum-case 的 dev.log、dev.pid 曾誤入版控）
 dev.log
 dev.pid

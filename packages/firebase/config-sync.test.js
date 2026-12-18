@@ -28,8 +28,9 @@ test('portal 層 CDN Firebase 版本與 workspace 安裝版一致（SDK 行為�
   assert.ok(declared, 'js/firebase-config.js 缺少 FIREBASE_SDK_VERSION');
   assert.equal(declared[1], installed, 'FIREBASE_SDK_VERSION 需等於 node_modules/firebase 安裝版');
 
-  // 無建置頁的 CDN import 都要對版（auth-ui.js 只 import firebase-auth，最少 1 個）
-  for (const [file, minImports] of [['portal-auth.js', 2], ['platform-admin.js', 2], ['auth-ui.js', 1]]) {
+  // 無建置頁的 CDN import 都要對版（auth-ui.js 只 import firebase-auth，最少 1 個）。
+  // 新增會從 CDN 載入 firebase 的 portal 層 JS 時，要加進這份名單。
+  for (const [file, minImports] of [['portal-auth.js', 2], ['platform-admin.js', 2], ['auth-ui.js', 1], ['sso-callback.js', 2]]) {
     const src = read('js', file);
     const versions = [...src.matchAll(/firebasejs\/(\d+\.\d+\.\d+)\//g)].map((m) => m[1]);
     assert.ok(versions.length >= minImports, `${file} 的 CDN import 數量不足（預期 ≥ ${minImports}）`);

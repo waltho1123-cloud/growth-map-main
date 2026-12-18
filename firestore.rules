@@ -101,8 +101,10 @@ service cloud.firestore {
     // ── 第四堂（evaluate-strategy）多人共享評估專案 ──────────────────────────
     // 授權邊界（2026-08-10 對抗式審查後裁定）：
     //   規則層強制：成員資格（memberUids）、membership 欄位 owner-only、邀請欄位
-    //   owner/facilitator、coach 全面唯讀、scores 一人一票綁 docId＋輪次開放＋提交鎖定、
+    //   owner/facilitator、coach 對業務資料唯讀、scores 一人一票綁 docId＋輪次開放＋提交鎖定、
     //   rounds 主持人限定、handoffs owner-only＋不可變。
+    //   coach 可寫的子集合：comments、wsVotes、wsOpinions、events——這四個的寫入規則只要求
+    //   成員身分（工作坊頁面對所有成員開放投票與意見板，埋點由所有成員寫入）。
     //   刻意不下沉：業務子集合（opportunities/plays/assumptions）的 schema 與數值
     //   完整性——本系統定位為 trusted-editor 內部工具（單租戶，成員即受信任的資料
     //   生產者）；財務數字與 CHK 判定在前端計算，防的是「誤操作」不是「惡意成員」。
@@ -222,8 +224,9 @@ service cloud.firestore {
           || (parentMember() && !isBlocked() && resource.data.authorUid == request.auth.uid);
       }
 
-      // 評論（FR-11-04）：coach 也可評論（PRD §7.7 唯讀＋評論的唯一例外）。
-      // 因為這是 coach 唯一可寫面，欄位採白名單＋型別＋長度硬化（對抗式審查 P2：
+      // 評論（FR-11-04）：coach 也可評論（PRD §7.7 把 coach 定為「唯讀＋評論」；規則實際上
+      // 也讓 coach 寫 wsVotes／wsOpinions／events，見本區塊開頭的授權邊界）。
+      // 評論是 coach 留下自由文字的主要入口，欄位採白名單＋型別＋長度硬化（對抗式審查 P2：
       // 防偽造 metadata/巨量文字污染看板）；內容只有作者可改，resolved 開放編輯角色。
       match /comments/{commentId} {
         allow create: if parentMember() && !isBlocked()

@@ -100,7 +100,7 @@ export default function HandoffPanel() {
             {snapshots.length > 0 && (
               <a
                 href="/growthmap/evaluate-strategy/dist/"
-                className="text-xs font-semibold text-emerald-700 hover:text-emerald-900 transition-colors max-lg:inline-flex max-lg:min-h-9 max-lg:items-center"
+                className="text-xs font-semibold text-emerald-700 hover:text-emerald-900 transition-colors max-xl:inline-flex max-xl:min-h-9 max-xl:items-center"
               >
                 前往第四堂評估 →
               </a>

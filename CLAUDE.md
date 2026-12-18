@@ -20,7 +20,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `packages/cloud/` | 共用同步協定 `@growthmap/cloud`（load/save/subscribe/reconcile） | 純 ESM JS + .d.ts | 無建置（`node --test`） |
 | `packages/pdf/` | 共用 PDF 匯出管線 `@growthmap/pdf`（`captureElementToPdf`：一個長區塊切成 A4 多頁，aspiration／evaluate 的報告 PDF；`captureElementsToPdf`：多個區塊各從新頁開始接成一份 A4，momentum 的全步驟報告 PDF；兩支共用內部的 `renderElementToCanvas`（表單換 div、echarts 換圖、截圖），改截圖規則只改那一處；`captureSlidesToPdf`：一個元素一頁的投影片 PDF，由 `@growthmap/deck` 使用；opportunity 另用自家 `utils/pdfExport.js` 的 jsPDF 結構化報告；複本視窗寬度與擷取範圍的規則見「全站 RWD 慣例」） | 純 ESM JS + .d.ts | 無建置 |
 | `packages/deck/` | 共用簡報套件 `@growthmap/deck`（投影片規格 → 固定 1280×720 DOM → 簡報 PDF＋可編輯 PPTX，四單元共用；見下方「簡報匯出」） | 純 ESM JS + .d.ts，原生 DOM（不用 React） | 無建置（`node --test`） |
-| `packages/firebase/` | 共用 Firebase 層 `@growthmap/firebase`（config/init/auth hook） | 純 ESM JS + .d.ts | 無建置（`node --test`；`config-sync.test.js` 讀 repo 根 `js/` 的 portal 複本，**改 portal 層 JS 可能讓這包的測試變紅**；CDN 對版只檢查 `portal-auth.js`／`platform-admin.js`／`auth-ui.js`，**`js/sso-callback.js` 也從 CDN 載入 firebase 卻不在名單內**，升級 firebase 時要手動一起改） |
+| `packages/firebase/` | 共用 Firebase 層 `@growthmap/firebase`（config/init/auth hook） | 純 ESM JS + .d.ts | 無建置（`node --test`；`config-sync.test.js` 讀 repo 根 `js/` 的 portal 複本，**改 portal 層 JS 可能讓這包的測試變紅**；CDN 對版檢查 `portal-auth.js`／`platform-admin.js`／`auth-ui.js`／`sso-callback.js` 四個檔，新增會從 CDN 載入 firebase 的 portal 層 JS 時要加進測試裡的名單） |
 | `packages/ui/` | 共用 UI `@growthmap/ui`（AppErrorBoundary；`ExportMenu`＝單元一～三的「匯出 ▾」選單，行為共用、外觀由單元給 class，用法見 `packages/ui/README.md`；createElement 免 JSX） | 純 ESM JS + .d.ts | 無建置 |
 
 **三個單元有自己的 `CLAUDE.md`**：`growthmap/evaluate-strategy/`、`growthmap/ido-ai-service/`、`growthmap/opportunity-system/`。Claude Code 讀到該目錄的檔案時才會載入，本檔只留跨單元都要知道的事；下面各段有寫明「不在該目錄卻要先去讀」的情況。
@@ -83,7 +83,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **一份 DOM、兩種輸出**：套件把投影片畫成固定 1280×720 的 DOM（只用 div／span／img／svg、每個元素帶完整的 inline 重設樣式、不寫 class，所以單元的 Tailwind／全域 CSS 影響不到），簡報 PDF 由 `@growthmap/pdf` 的 `captureSlidesToPdf` 逐張擷取；PPTX 則走訪同一份 DOM、照瀏覽器量到的位置與換行重放成原生文字方塊、形狀與表格（可編輯，不是整頁貼圖），背景圖用 canvas 畫、存成投影片母片。所以 PDF 與 PPTX 版面一致，手機與桌面匯出的結果逐頁相同。
 - **改組版要守的事**：(1) 內容量在組版函式先控制好（套件匯出 `clampText`／`clampLines`／`paginate`／`textUnits`），被截掉的要有交代（「…另 n 項」「詳見報告 PDF」）；套件掛上去後若還放不下，會縮字、再截尾並在回傳的 `warnings` 記一筆——**一般與極端資料匯出時 `warnings` 應該是空的**，有警告就回頭修組版。(2) 空資料要產出完整簡報：缺的寫「尚未填寫」或用 `empty` 區塊，不出現 `NaN`／`undefined`／誤導的 0%。(3) 投影片上的數字與畫面同源：單元一的瀑布圖、單元二的 CAGR 與四格合計（`src/lib/metrics.js`、`marketLayers.js`）、單元三的金額（`toYi`）與 CHK（直接用 `lastCheckRun`）、第四堂的名次，都和畫面共用同一支函式。(4) `@growthmap/deck` 與組版模組一律在按下匯出時才動態 import。(5) 數字寫法：圖表（`bars`／`waterfall`／`progress`）傳數字、讓套件決定整張圖的單位與小數位數，自己傳 `valueLabels` 時要與座標軸同單位；表格與卡片是單元自己格式化的字串，同一張表／同一組卡片＋引用它們的句子用同一個單位與小數位數，**任何非 0 的值不得顯示成 0 或 0.0**（不夠就加小數位數，再不行就寫完整數字）。驗證時找「同一張圖混用 18 與 +0.8」「軸是萬、標籤是完整數字」「表格寫兆、內文寫億」這三種。
 - **PPTX 字型與已知限制**：文字字型是 Microsoft JhengHei（沒裝這個字型的軟體會自行替換，例如 LibreOffice 的粗體中文可能換成手寫風字型）。大字的垂直位置有補償（`packages/deck/theme.js` 的 `THEME.PPTX_VALIGN`），只用 LibreOffice 校正過，**沒有在 PowerPoint、Keynote、Google 簡報實機驗證**。
-- **怎麼驗**：示範頁（不用登入）在 repo 根執行 `npx vite packages/deck/dev --port 5210 --strictPort`（不要用 `npm run dev -w @growthmap/deck`：它以套件根為 root、不讀 `dev/vite.config.js`，`/` 是 404），有一般與極端兩份示範簡報、各種區塊都有。改套件或組版後：一般與極端資料各匯出簡報 PDF 與 PPTX；PDF 轉成每頁一張圖逐頁看；PPTX 用 `soffice --headless --convert-to pdf` 轉出來和 PDF 並排比（看位置與重疊，字形不同不算問題）；390 與 1280px 匯出的 PDF 應逐頁相同；`warnings` 為空。改了第四堂以外的單元，報告 PDF 要與改動前逐頁比對不變。
+- **怎麼驗**：示範頁（不用登入）在 repo 根執行 `npm run dev -w @growthmap/deck`（等同 `npx vite packages/deck/dev --port 5210 --strictPort`），有一般與極端兩份示範簡報、各種區塊都有。改套件或組版後：一般與極端資料各匯出簡報 PDF 與 PPTX；PDF 轉成每頁一張圖逐頁看；PPTX 用 `soffice --headless --convert-to pdf` 轉出來和 PDF 並排比（看位置與重疊，字形不同不算問題）；390 與 1280px 匯出的 PDF 應逐頁相同；`warnings` 為空。改了第四堂以外的單元，報告 PDF 要與改動前逐頁比對不變。
 
 ## 常用指令
 
@@ -96,7 +96,6 @@ npm run lint                                 # 四個前端單元 lint（基線�
 npm run test:rules                           # firestore.rules 模擬器測試（需 Java 21；本機沒有就靠 CI）
 VITE_AI_BASE_URL=https://growthmap-ai.wiwiapps.com npm run preflight   # 部署前必跑：test+lint+build 全綠才准 deploy（本機約 15 秒）
 # 建置可重現：乾淨工作樹跑完 preflight，build/、dist/、out/ 不會有 diff；有 diff＝原始碼或相依套件真的變了。
-# 例外是已入版控的 growthmap/momentum-case/tsconfig.tsbuildinfo（tsc incremental 快取）：跑完會有 diff，與你的改動無關，git restore 掉、不要 commit。
 
 # 跑單一測試（皆在 repo 根執行）
 npm test -w opportunity-system -- src/__tests__/amount.test.js                           # Vitest 單檔（evaluate-strategy 同理）

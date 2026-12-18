@@ -88,7 +88,7 @@ export default function AnsoffTable({ data, onChange }) {
                           title={opt.label}
                           aria-pressed={active}
                           onClick={() => onChange(idx, 'businessModel', opt.value)}
-                          className={`px-2.5 py-1 max-lg:min-h-9 max-lg:px-4 text-xs transition-colors ${
+                          className={`px-2.5 py-1 max-xl:min-h-9 max-lg:px-4 text-xs transition-colors ${
                             active ? 'bg-brand-blue text-white' : 'bg-white/40 text-gray-600 hover:bg-white/80'
                           } ${fixedModel ? 'cursor-not-allowed' : ''}`}
                         >

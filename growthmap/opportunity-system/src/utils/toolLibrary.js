@@ -14,8 +14,9 @@ export const OBSERVATION_TYPE = {
 };
 
 // 外部觀察工具（1–16）：預設停用（工作坊主持人視課程啟用）。fieldSchema 為 2026-09-09 依
-// 標準策略框架起草的「草案欄位」（fieldSchema.draft=true，分析頁會標示），主持人可直接在此
-// 調整；分析頁另保留「觀察資料／研究筆記」自由欄（inputs.notes）餵 AI，見 utils/toolAiInput.js。
+// 標準策略框架起草的「草案欄位」（fieldSchema.draft=true，只是給主持人的內部旗標，分析頁
+// 不顯示），主持人可直接在此調整；分析頁另保留「觀察資料／研究筆記」自由欄（inputs.notes）
+// 餵 AI，見 utils/toolAiInput.js。
 const externalTool = (id, name, category, fields = []) => ({
   id,
   name,

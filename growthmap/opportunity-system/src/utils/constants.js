@@ -61,7 +61,7 @@ export const PROGRESS_MAX = 10;
 
 // 資料 schema 版本。3＝2026-09-10 附加欄位協定（template3.synergies）。
 // 提升版本＝同時提升 firestore.rules 的 opportunitySchemaOk() 最低版本（先部署前端、再部署 rules），
-// 舊版分頁會被雲端拒寫（permission-denied）並由 OpportunityContext 提示重新整理。詳見 CLAUDE.md「附加欄位協定」。
+// 舊版分頁會被雲端拒寫（permission-denied）並由 OpportunityContext 提示重新整理。詳見 growthmap/opportunity-system/CLAUDE.md「附加欄位協定」。
 export const SCHEMA_VERSION = 3;
 
 export const DEFAULT_CURRENCY = 'TWD';

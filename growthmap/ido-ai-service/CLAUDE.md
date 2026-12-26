@@ -1,6 +1,6 @@
 # CLAUDE.md — ido-ai-service（AI/BFF 後端）
 
-本檔是 repo 根 `CLAUDE.md` 的延伸，Claude Code 讀到這個目錄的檔案時才會載入。常用指令、部署流程、登入方式與 Wiwi Hub SSO 的政策（帳號控管、email 信任邊界、Bootstrap 步驟）在根檔，這裡只放 API 規範與後端環境變數。
+本檔是 repo 根 `CLAUDE.md` 的延伸，Claude Code 讀到這個目錄的檔案時才會載入。常用指令、部署、帳號控管與 email 信任邊界在根檔；登入與 Wiwi Hub SSO 的政策在 `.claude/rules/auth-sso.md`；首次啟用等維運步驟在 skill `growthmap-ops`（不在這個 repo）；這裡只放 API 規範與後端環境變數。
 
 ## API 規範
 

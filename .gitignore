@@ -14,8 +14,11 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Claude local settings
-.claude/
+# Claude Code：共用的規則、hook 與設定進版控，其餘（settings.local.json、worktrees/）留在本機
+**/.claude/*
+!/.claude/rules/
+!/.claude/hooks/
+!/.claude/settings.json
 .playwright-cli/
 
 # tsc incremental 快取（growthmap/momentum-case/tsconfig.tsbuildinfo 曾入版控，每次建置都被改寫）

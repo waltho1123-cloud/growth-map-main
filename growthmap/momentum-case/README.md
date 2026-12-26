@@ -19,4 +19,4 @@ npm run preview    # 本機預覽 out/ 產物
 - PDF 匯出走 `@growthmap/pdf`（`orientation: 'auto'`、含 placeholder）。
 - 部署切換恢復：`src/main.tsx` 的 `installChunkReloadRecovery`（本地為 zustand persist 同步寫入，只需 flush 時間戳）。
 
-架構、跨單元資料流、部署細節：見 repo 根 `CLAUDE.md`。
+跨單元約定與部署：見 repo 根 `CLAUDE.md`。圖表與匯出的注意事項：見 repo 根的 `.claude/rules/momentum.md`、`.claude/rules/export.md`。

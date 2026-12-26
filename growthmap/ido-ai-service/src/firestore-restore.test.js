@@ -45,13 +45,17 @@ test('還原版沒有的 section 都留墓碑（含兩個版本既有的墓碑�
   const f = buildRestoredFields(old, current, NOW);
   assert.deepEqual(decode(f.sectionTs), { tree: NOW });
   assert.deepEqual(decode(f.sectionTombstones), { a: NOW, extra: NOW, b: NOW });
-  assert.equal('sectionTombstones' in buildRestoredFields(good, good, NOW), false, '沒有要留的就不寫欄位');
+  const stale = doc({ data: { tree: '好' }, sectionTs: { tree: 100 }, sectionTombstones: { tree: 60 }, updatedAtMs: 100 });
+  assert.equal('sectionTombstones' in buildRestoredFields(stale, stale, NOW), false, '沒有要留的就不寫欄位，過期墓碑也清掉');
 });
 
-test('還原版比 sectionTs 還早（舊文件沒有這個欄位）：一樣全部改用還原版', async () => {
-  const cloud = await asClient(buildRestoredFields(doc({ data: { tree: '好' }, updatedAtMs: 100 }), doc(bad), NOW));
-  const r = mergeBySection(bad.data, bad.sectionTs, bad.updatedAtMs, cloud);
-  assert.deepEqual([r.merged, r.needUpload], [{ tree: '好' }, false]);
+test('只有其中一個版本有 sectionTs（另一個是舊版前端寫的）：一樣全部改用還原版', async () => {
+  const noTs = (d) => doc({ ...d, sectionTs: undefined });
+  for (const [old, current] of [[noTs({ data: { tree: '好' }, updatedAtMs: 100 }), doc(bad)], [good, noTs(bad)]]) {
+    const cloud = await asClient(buildRestoredFields(old, current, NOW));
+    const r = mergeBySection(bad.data, bad.sectionTs, bad.updatedAtMs, cloud);
+    assert.deepEqual([r.merged, r.needUpload], [decode(old.fields.data), false]);
+  }
 });
 
 test('第三堂整份比時間：只更新時間與 writer，其他欄位不動，也不多出 section 欄位', async () => {

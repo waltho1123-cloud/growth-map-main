@@ -3,9 +3,10 @@
 //   node scripts/firestore-restore.mjs <docPath> <readTime ISO> [--apply]
 // 讀取 readTime 當下的文件版本（Firestore 版本保留期內：PITR 已於 2026-09-09 開啟，為 7 天；沒開 PITR 時只有 1 小時），印摘要；
 // 帶 --apply 才寫回：先把舊版本存一份到 restoreBackups/{sanitized}_{ts}，再整份覆寫目標文件，
-// 並把所有同步時間設為現在、writer='restore-cli'（規則在 src/firestore-restore.js）——讓所有 client 判定
+// 並把所有同步時間設為現在、writer='restore-cli'（規則在 src/firestore-restore.js）——讓開著的分頁判定
 // 「雲端較新」而套用還原版，而不是用它們手上（可能是造成事故的）本機狀態再覆寫一次。
-// 例外：裝置時鐘偏快、最後編輯時間比現在還晚的分頁仍會覆寫；偵測到時會印警告，先請當事人關掉分頁再寫回。
+// 仍可能被蓋回去：裝置時鐘偏快、寫回當下正在編輯、離線的分頁還有沒送出的寫入。所以寫回前最好先請當事人
+// 關掉分頁；寫回後隔幾分鐘不帶 --apply 再跑一次，CURRENT 的 writer 還是 restore-cli 就是沒有分頁再寫過。
 import { readFileSync } from 'node:fs';
 import { parseServiceAccount, createAdminTokenProvider } from '../src/service-account.js';
 import { createFirestoreAdminClient } from '../src/admin-firestore.js';
@@ -40,11 +41,8 @@ try {
   summarize(current, 'CURRENT');
   const old = await fs.getDocumentRaw(docPath, { readTime });
   summarize(old, `VERSION @ ${readTime}`);
+  if (!apply) { console.log('\n（未帶 --apply，僅檢視。寫回前最好先請當事人關掉分頁）'); process.exit(0); }
   const nowMs = Date.now();
-  if (num(current.fields?.updatedAtMs) > nowMs) {
-    console.log('\n⚠️ 目前版本的最後編輯時間比現在還晚（有裝置時鐘偏快）：那台裝置開著的分頁仍會蓋掉還原版，寫回前先請當事人關掉分頁。');
-  }
-  if (!apply) { console.log('\n（未帶 --apply，僅檢視）'); process.exit(0); }
   const backupId = `${docPath.replace(/\//g, '_')}_${nowMs}`;
   await fs.setDocumentRaw(`restoreBackups/${backupId}`, {
     docPath: { stringValue: docPath },
@@ -53,9 +51,10 @@ try {
     previousCurrent: { mapValue: { fields: current.fields || {} } },
     restored: { mapValue: { fields: old.fields || {} } },
   });
-  const written = await fs.setDocumentRaw(docPath, buildRestoredFields(old, current, nowMs));
+  const written = await fs.setDocumentRaw(docPath, buildRestoredFields(old, current, Date.now())); // 備份完才取時間，縮小有人正在編輯的空窗
   console.log(`\n已寫回。backup: restoreBackups/${backupId}`);
   summarize(written, 'AFTER RESTORE');
+  console.log('\n隔幾分鐘不帶 --apply 再跑一次：CURRENT 的 writer 還是 restore-cli，就是沒有分頁再寫過；變了就請當事人確認內容。');
 } catch (e) {
   console.error('失敗：', e?.message || e);
   process.exit(1);

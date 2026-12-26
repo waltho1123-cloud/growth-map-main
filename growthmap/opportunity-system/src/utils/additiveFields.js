@@ -12,7 +12,7 @@
 //      - 本地較新要上傳時：本地缺鍵而雲端有值（舊分頁的 localStorage 被新版載入）→ 先從雲端補回再上傳。
 //
 // 新增純量附加欄位時：把路徑加進 ADDITIVE_OPPORTUNITY_FIELDS、migrate 不得對它補預設值（保持缺鍵）、
-// 並依 CLAUDE.md「附加欄位協定」提升 SCHEMA_VERSION 與 rules 的最低版本（先部署前端、再部署 rules）。
+// 並依 growthmap/opportunity-system/CLAUDE.md「附加欄位協定」提升 SCHEMA_VERSION 與 rules 的最低版本（先部署前端、再部署 rules）。
 
 export const ADDITIVE_OPPORTUNITY_FIELDS = Object.freeze([
   Object.freeze(['template3', 'synergies']),

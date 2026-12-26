@@ -21,4 +21,4 @@ npm run preview    # 本機預覽 build 產物
 - PDF 中文字型走 `public/fonts/NotoSansTC.ttf` 的**穩定路徑**（刻意不用 hashed asset）——部署切換後舊分頁載的是舊 URL，穩定路徑保證新舊版本都抓得到；勿改成 hashed import。
 - dev server 綁 `0.0.0.0`（`server.host: true`）：跨裝置即時同步可用手機連 LAN IP 測。
 
-架構、資料模型、AI 任務、跨單元資料流、部署細節：見 repo 根 `CLAUDE.md`。
+架構與資料模型：見本目錄的 `CLAUDE.md`。AI 任務：見 `growthmap/ido-ai-service/CLAUDE.md`。跨單元約定與部署：見 repo 根 `CLAUDE.md`。

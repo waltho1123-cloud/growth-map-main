@@ -1,6 +1,6 @@
 # CLAUDE.md — opportunity-system（第三堂：識別機會）
 
-本檔是 repo 根 `CLAUDE.md` 的延伸，Claude Code 讀到這個目錄的檔案時才會載入。常用指令、部署流程、跨單元資料流（orient／handoff 契約、`@growthmap/cloud`）、全站 RWD 慣例與簡報匯出的共通規則在根檔；後端 API 與 AI 任務目錄在 `growthmap/ido-ai-service/CLAUDE.md`。
+本檔是 repo 根 `CLAUDE.md` 的延伸，Claude Code 讀到這個目錄的檔案時才會載入。常用指令、部署與跨單元約定在根檔（orient／handoff 契約的形狀看 `packages/contracts`）；RWD 慣例在 `.claude/rules/rwd.md`，簡報與報告匯出的共通規則在 `.claude/rules/export.md`；後端 API 與 AI 任務目錄在 `growthmap/ido-ai-service/CLAUDE.md`。
 
 Vite + React，`src/` 依功能分目錄。流程：**工具分析 → 新增機會（模板一二三）→ 綜合檢查 → 交付**。
 

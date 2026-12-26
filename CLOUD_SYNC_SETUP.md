@@ -1,7 +1,7 @@
 # Cloud Sync Setup（Firebase Auth + Firestore）
 
 > **現況（2026-12-13 更新）**：這份是 Firebase 專案 `growth-map-main` 的一次性建置紀錄，設定早已完成、線上運作中。
-> 留著是為了哪天要從零重建 Firebase 專案時有步驟可循；日常維運（帳號、登入方式、rules 部署、備份）以 repo 根 `CLAUDE.md` 為準。
+> 留著是為了哪天要從零重建 Firebase 專案時有步驟可循；日常維運不看這份：rules 部署見 repo 根 `CLAUDE.md` 的「部署」；帳號、登入方式、備份與還原在 skill `growthmap-ops`（維運者本機，不在這個 repo）。
 > 原文寫於 Google 登入時期。**登入已於 2026-09-08 改為 email／密碼，Google 供應商於 2026-09-09 關閉**，以下步驟已照現況改寫。
 
 ## 1. 建立 Firebase Project
@@ -15,7 +15,7 @@
 1. 左側選單 → Build → **Authentication** → Get started
 2. Sign-in method 分頁 → Email/Password → Enable → Save
 3. 平台不開放自助註冊，帳號一律由管理員建立：後端的服務帳號金鑰設好後，在後端容器內跑
-   `node scripts/auth-admin.mjs configure`（啟用 Email/Password＋關閉自助註冊）。完整流程見 `CLAUDE.md` 的「Bootstrap」段。
+   `node scripts/auth-admin.mjs configure`（啟用 Email/Password＋關閉自助註冊）。完整流程見 skill `growthmap-ops` 的「首次啟用登入」。
 
 ## 3. 建立 Firestore
 

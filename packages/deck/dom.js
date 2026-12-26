@@ -1,5 +1,5 @@
 // DOM 工廠：所有投影片元素都經 h() 建立，帶完整 inline style 重設，不寫 class、不依賴外部 CSS。
-// 規則（見 CLAUDE.md「簡報 PDF」與交辦書第 4 節）：
+// 規則（見 packages/deck/README.md「開發與驗證」的 DOM 規則）：
 // - 只用 div／span／img／svg；不用 p／h1／ul／table／button／input
 // - 不用 text-overflow／line-clamp／filter／blend／CSS 漸層當背景／陰影／旋轉文字
 // - 會輸出到 PPTX 的元素帶 data-dk 角色：shape｜poly｜text｜table｜row｜cell
